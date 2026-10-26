@@ -30,7 +30,7 @@ namespace MahantInv.Web.Infrastructure.Data
 
         public async Task<IEnumerable<ProductVM>> GetProducts()
         {
-            var products = await ProductsWithIncludes().ToListAsync();
+            var products = await ProductsWithIncludes().Where(p => p.Enabled).ToListAsync();
             return products.Select(MapToProductVM);
         }
 
