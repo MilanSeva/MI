@@ -491,8 +491,10 @@ DROP TABLE IF EXISTS ProductInventoryHistory;
 CREATE TABLE ProductInventoryHistory (
     Id               INTEGER         NOT NULL,
     ProductId        INTEGER         NOT NULL,
-    Quantity         NUMERIC (10, 2) NOT NULL,
+    Quantity         NUMERIC (10, 2) NOT NULL, -- balance after this movement
+    Change           NUMERIC (10, 2),          -- the movement: + in, - out
     RefNo            VARCHAR (50)    NOT NULL,
+    Note             VARCHAR (500),            -- why stock changed
     LastModifiedById VARCHAR (450)   NOT NULL,
     ModifiedAt       DATETIME        NOT NULL,
     CONSTRAINT PK_ProductInventoryHistory_Id PRIMARY KEY (

@@ -4,6 +4,7 @@ using MahantInv.Web.Infrastructure.Entities;
 using MahantInv.Web.Infrastructure.Interfaces;
 using MahantInv.Web.Infrastructure.Utility;
 using MahantInv.Web.Infrastructure.ViewModels;
+using MahantInv.Web.Service;
 using MahantInv.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,17 +23,15 @@ namespace MahantInv.Web.Api
     {
         private readonly ILogger<HomeApiController> _logger;
         private readonly IProductInventoryRepository _productInventoryRepository;
-        private readonly IAsyncRepository<ProductInventoryHistory> _productInventoryHistoryRepository;
         private readonly IProductUsageRepository _productUsageRepository;
-        private readonly IUnitOfWork _unitOfWork;
+        private readonly IInventoryService _inventoryService;
         private readonly MIDbContext _context;
-        public HomeApiController(IUnitOfWork unitOfWork, MIDbContext context, IProductUsageRepository productUsageRepository, IAsyncRepository<ProductInventoryHistory> productInventoryHistoryRepository, IProductInventoryRepository productInventoryRepository, ILogger<HomeApiController> logger, IMapper mapper) : base(mapper)
+        public HomeApiController(MIDbContext context, IProductUsageRepository productUsageRepository, IProductInventoryRepository productInventoryRepository, IInventoryService inventoryService, ILogger<HomeApiController> logger, IMapper mapper) : base(mapper)
         {
             _logger = logger;
             _productInventoryRepository = productInventoryRepository;
-            _unitOfWork = unitOfWork;
             _productUsageRepository = productUsageRepository;
-            _productInventoryHistoryRepository = productInventoryHistoryRepository;
+            _inventoryService = inventoryService;
             _context = context;
         }
         [HttpGet("usages")]
@@ -54,12 +53,14 @@ namespace MahantInv.Web.Api
         [HttpPost("product/usage")]
         public async Task<object> ProductUsage([FromBody] ProductUsageModel productUsageModel)
         {
+            if (productUsageModel.Quantity <= 0)
+            {
+                return BadRequest(new { success = false, errors = new[] { "Quantity must be larger than 0" } });
+            }
+            await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                if (productUsageModel.Quantity <= 0)
-                {
-                    return BadRequest(new { success = false, errors = new[] { "Quantity must be larger than 0" } });
-                }
+                string userId = User.FindFirst(ClaimTypes.NameIdentifier).Value;
                 ProductUsage productUsage = new()
                 {
                     ProductId = productUsageModel.ProductId,
@@ -68,43 +69,22 @@ namespace MahantInv.Web.Api
                     Note = productUsageModel.Note,
                     RefNo = Guid.NewGuid().ToString(),
                     UsageDate = productUsageModel.UsageDate,
-                    LastModifiedById = User.FindFirst(ClaimTypes.NameIdentifier).Value,
-                    ModifiedAt = DateTime.UtcNow
+                    LastModifiedById = userId,
+                    ModifiedAt = Meta.Now
                 };
-                ProductInventory productInventory = await _productInventoryRepository.GetByProductId(productUsageModel.ProductId);
-
-                if (productInventory == null)
-                {
-                    return BadRequest(new { success = false, errors = new[] { "Product/Stock not available" } });
-                }
-
-                productInventory.Quantity -= productUsageModel.Quantity;
-                productInventory.RefNo = productUsage.RefNo;
-                productInventory.LastModifiedById = productUsage.LastModifiedById;
-                productInventory.ModifiedAt = Meta.Now;
-
-                ProductInventoryHistory productInventoryHistory = new()
-                {
-                    ProductId = productInventory.ProductId,
-                    LastModifiedById = productInventory.LastModifiedById,
-                    ModifiedAt = productInventory.ModifiedAt,
-                    Quantity = productInventory.Quantity,
-                    RefNo = productInventory.RefNo
-                };
-
-                await _unitOfWork.BeginAsync();
-                await _productInventoryHistoryRepository.AddAsync(productInventoryHistory);
-                await _productInventoryRepository.UpdateAsync(productInventory);
-                await _productUsageRepository.AddAsync(productUsage);
-                await _productInventoryRepository.IFStockLowGenerateNotification(productUsage.ProductId.Value);
-                await _unitOfWork.CommitAsync();
+                // Selling below zero is allowed (goods on hand but purchase not entered yet); the client shows a warning
+                var inventory = await _inventoryService.ChangeStockAsync(productUsageModel.ProductId, -productUsageModel.Quantity,
+                    productUsage.RefNo, SaleNote("Sale", productUsage.Buyer), userId);
+                _context.ProductUsages.Add(productUsage);
+                await _context.SaveChangesAsync();
+                await _productInventoryRepository.IFStockLowGenerateNotification(productUsageModel.ProductId);
+                await transaction.CommitAsync();
 
                 ProductUsageVM productUsageVM = await _productUsageRepository.GetProductUsageById(productUsage.Id);
-                return Ok(new { success = true, data = productUsageVM });
+                return Ok(new { success = true, data = productUsageVM, currentStock = inventory.Quantity });
             }
             catch (Exception e)
             {
-                await _unitOfWork.RollbackAsync();
                 string GUID = Guid.NewGuid().ToString();
                 _logger.LogError(e, GUID, null);
                 return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
@@ -113,52 +93,41 @@ namespace MahantInv.Web.Api
         [HttpPut("product/usage/{id}")]
         public async Task<IActionResult> UpdateQuentity(int id, [FromBody] double quantity)
         {
+            if (quantity <= 0)
+            {
+                return BadRequest(new { success = false, errors = new[] { "Quantity must be larger than 0" } });
+            }
+            await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                //update the code using EF
                 ProductUsage productUsage = await _context.ProductUsages.FindAsync(id);
                 if (productUsage == null)
                 {
                     return BadRequest(new { success = false, errors = new[] { "Product Usage not found" } });
                 }
-                ProductInventory productInventory = await _context.ProductInventories.Where(pi => pi.ProductId == productUsage.ProductId).SingleOrDefaultAsync();
-                if (productInventory == null)
+                double oldQuantity = productUsage.Quantity ?? 0;
+                if (oldQuantity == quantity)
                 {
-                    return BadRequest(new { success = false, errors = new[] { "Product/Stock not available" } });
+                    return Ok(new { success = true });
                 }
-
-                productInventory.Quantity += productUsage.Quantity.Value;
-                productInventory.Quantity -= quantity;
-                productInventory.ModifiedAt = DateTime.UtcNow;
+                string userId = User.FindFirst(ClaimTypes.NameIdentifier).Value;
+                // Selling more takes stock out, selling less puts it back; a new history row records the difference
+                var inventory = await _inventoryService.ChangeStockAsync(productUsage.ProductId.Value, oldQuantity - quantity,
+                    productUsage.RefNo, SaleNote($"Sale edited {oldQuantity:0.##} → {quantity:0.##}", productUsage.Buyer), userId);
 
                 productUsage.Quantity = quantity;
-                productUsage.ModifiedAt = DateTime.UtcNow;
-                //if (productInventoryHistory != null) then update quentity else add new record
-                ProductInventoryHistory productInventoryHistory = await _context.ProductInventoryHistories.Where(pih => pih.RefNo == productUsage.RefNo).SingleOrDefaultAsync();
-                if (productInventoryHistory != null)
-                {
-                    productInventoryHistory.Quantity = productInventory.Quantity;
-                    productInventoryHistory.ModifiedAt = productInventory.ModifiedAt;
-                    productInventoryHistory.LastModifiedById = productInventory.LastModifiedById;
-                }
-                else
-                {
-                    productInventoryHistory = new ProductInventoryHistory
-                    {
-                        ProductId = productInventory.ProductId,
-                        Quantity = productInventory.Quantity,
-                        RefNo = productInventory.RefNo,
-                        LastModifiedById = productInventory.LastModifiedById,
-                        ModifiedAt = productInventory.ModifiedAt
-                    };
-                    await _context.ProductInventoryHistories.AddAsync(productInventoryHistory);
-                }
+                productUsage.LastModifiedById = userId;
+                productUsage.ModifiedAt = Meta.Now;
                 await _context.SaveChangesAsync();
-                return Ok(new { success = true });
+                if (quantity > oldQuantity)
+                {
+                    await _productInventoryRepository.IFStockLowGenerateNotification(productUsage.ProductId.Value);
+                }
+                await transaction.CommitAsync();
+                return Ok(new { success = true, currentStock = inventory.Quantity });
             }
             catch (Exception e)
             {
-                await _unitOfWork.RollbackAsync();
                 string GUID = Guid.NewGuid().ToString();
                 _logger.LogError(e, GUID, null);
                 return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
@@ -175,32 +144,12 @@ namespace MahantInv.Web.Api
                 {
                     return BadRequest(new { success = false, errors = new[] { "Product Usage not found" } });
                 }
-                ProductInventory productInventory = await _context.ProductInventories.Where(pi => pi.ProductId == productUsage.ProductId).SingleOrDefaultAsync();
-                if (productInventory == null)
-                {
-                    return BadRequest(new { success = false, errors = new[] { "Product/Stock not available" } });
-                }
-                ProductInventoryHistory productInventoryHistory = await _context.ProductInventoryHistories.Where(pih => pih.RefNo == productUsage.RefNo).SingleOrDefaultAsync();
-                //if (productInventoryHistory == null)
-                //{
-                //    return BadRequest(new { success = false, errors = new[] { "Product Inventory History not found" } });
-                //}
-                productInventory.Quantity += productUsage.Quantity.Value;
-                //productInventory.RefNo = productInventoryHistory.RefNo;
-                //productInventory.LastModifiedById = productInventoryHistory.LastModifiedById;
-                productInventory.ModifiedAt = DateTime.UtcNow;
-
+                string userId = User.FindFirst(ClaimTypes.NameIdentifier).Value;
+                // Put the stock back; the original sale's history row stays, and this reversal is added after it
+                await _inventoryService.ChangeStockAsync(productUsage.ProductId.Value, productUsage.Quantity ?? 0,
+                    productUsage.RefNo, SaleNote("Sale deleted", productUsage.Buyer), userId);
                 _context.ProductUsages.Remove(productUsage);
-                if (productInventoryHistory != null)
-                {
-                    _context.ProductInventoryHistories.Remove(productInventoryHistory);
-                }
                 await _context.SaveChangesAsync();
-                //await _unitOfWork.BeginAsync();
-                //await _productInventoryHistoryRepository.DeleteAsync(productInventoryHistory);
-                //await _productInventoryRepository.UpdateAsync(productInventory);
-                //await _productUsageRepository.DeleteAsync(productUsage);
-                //await _unitOfWork.CommitAsync();
                 return Ok(new { success = true });
             }
             catch (Exception e)
@@ -209,6 +158,11 @@ namespace MahantInv.Web.Api
                 _logger.LogError(e, GUID, null);
                 return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
             }
+        }
+
+        private static string SaleNote(string action, string buyer)
+        {
+            return string.IsNullOrWhiteSpace(buyer) ? action : $"{action} ({buyer})";
         }
         [HttpGet("filters/{code}")]
         public async Task<IActionResult> GetFilters([FromRoute] string code)

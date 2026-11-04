@@ -111,6 +111,7 @@ class Common {
 
             if (response.success) {
                 toastr.success('Saved', '', { positionClass: 'toast-top-center' });
+                warnIfNegativeStock(response.currentStock, response.data && response.data.productName);
                 Common.clearValidation();
                 $('#QuickSellProduct').val('').trigger('change');
                 $('#QuickSellQuantity').val('');

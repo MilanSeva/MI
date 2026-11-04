@@ -111,6 +111,11 @@ function onCellValueChanged(event) {
     //get the row id
     let id = event.data.id;
     let quantity = event.newValue;
+    // Put the old quantity back without firing this handler again (e.g. when there isn't enough stock)
+    const revert = () => {
+        event.node.data.quantity = event.oldValue;
+        productUsageAPI.refreshCells({ rowNodes: [event.node], columns: ['quantity'], force: true });
+    };
 
     //Call the API to update the quantity
     fetch(baseUrl + 'api/product/usage/' + id, {
@@ -124,18 +129,19 @@ function onCellValueChanged(event) {
         .then(data => {
             if (data.success) {
                 toastr.success("Updated", '', { positionClass: 'toast-top-center' });
+                warnIfNegativeStock(data.currentStock, event.data.productName);
                 //Get the row node by id
                 let rowNode = productUsageAPI.getRowNode(id);
-                //Update the row node in the grid
-                rowNode.setDataValue('quantity', quantity);
                 productUsageAPI.flashCells({ rowNodes: [rowNode] });
             }
-            if (data.success == false) {
-                toastr.error(data.errors, '', { positionClass: 'toast-top-center' });
+            else {
+                revert();
+                toastr.error(data.errors || 'Update failed', '', { positionClass: 'toast-top-center' });
             }
         }).catch(error => {
             console.log('err:', error);
-            toastr.error(error, '', { positionClass: 'toast-top-center' });
+            revert();
+            toastr.error('Network or server error', '', { positionClass: 'toast-top-center' });
         });
 }
 function onStateUpdated(event) {
@@ -347,6 +353,7 @@ class Common {
         }
         if (response.success) {
             toastr.success("Saved", '', { positionClass: 'toast-top-center' });
+            warnIfNegativeStock(response.currentStock, response.data.productName);
             productUsageAPI.applyTransaction({ add: [response.data], addIndex: 0 });
             let rowNode = productUsageAPI.getRowNode(response.data.id);
             productUsageAPI.flashCells({ rowNodes: [rowNode] });

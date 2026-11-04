@@ -1,0 +1,90 @@
+@using static MahantInv.Web.Infrastructure.Utility.Meta
+@* Stock dialogs used by Products/index.js (Stock class) *@
+
+<div id="AdjustStockModal" class="modal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Adjust stock — <span id="AdjustStockProductName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="AdjustStockErrorSection" class="text-danger mb-2"></div>
+                <input type="hidden" id="AdjustStockProductId" />
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label">Current stock</label>
+                        <input type="text" id="AdjustStockCurrent" class="form-control form-control-sm" readonly />
+                    </div>
+                    <div class="col-6">
+                        <label for="AdjustStockNew" class="form-label">New stock</label>
+                        <input type="number" min="0" step="any" id="AdjustStockNew" class="form-control form-control-sm" />
+                        <div class="form-text" id="AdjustStockDifference"></div>
+                    </div>
+                    <div class="col-12">
+                        <label for="AdjustStockReason" class="form-label">Reason</label>
+                        <select id="AdjustStockReason" class="form-select form-select-sm">
+                            <option value="">Select reason</option>
+                            @foreach (var reason in StockAdjustReasons.All.Where(r => r != StockAdjustReasons.Reset))
+                            {
+                                <option value="@reason">@reason</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label for="AdjustStockNote" class="form-label">Note <span class="text-muted">(required for Other)</span></label>
+                        <textarea id="AdjustStockNote" rows="2" maxlength="400" class="form-control form-control-sm"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="Stock.SaveAdjust(this)">Save</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="StockHistoryModal" class="modal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-xl" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Stock history — <span id="StockHistoryProductName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="StockHistoryGrid" style="height: 60vh; width: 100%;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (User.IsInRole(Roles.Admin))
+{
+    <div id="ResetStockModal" class="modal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title text-danger">Reset all stock to 0</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="ResetStockErrorSection" class="text-danger mb-2"></div>
+                    <p>Every product's current stock becomes <b>0</b>. Each change is recorded in stock history, and a database backup is taken first.</p>
+                    <div class="mb-2">
+                        <label for="ResetStockNote" class="form-label">Note <span class="text-muted">(optional, e.g. "Year-end count 2026")</span></label>
+                        <input type="text" id="ResetStockNote" maxlength="400" class="form-control form-control-sm" />
+                    </div>
+                    <div>
+                        <label for="ResetStockConfirm" class="form-label">Type <b>RESET</b> to confirm</label>
+                        <input type="text" id="ResetStockConfirm" autocomplete="off" class="form-control form-control-sm" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" onclick="Stock.ResetAll(this)">Reset all stock</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}

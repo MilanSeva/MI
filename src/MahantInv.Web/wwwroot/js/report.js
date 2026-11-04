@@ -48,7 +48,12 @@ class Report {
         return $(window).innerHeight() - decreaseHeight;
     }
     static async ApplyAGGrid() {
-
+        // Strip quoted text so a keyword inside a string literal doesn't count
+        const sql = ($("#query").val() || "").replace(/'[^']*'|"[^"]*"/g, "");
+        if (/\b(insert|update|delete|replace|upsert|create|alter|drop|pragma|vacuum|attach|detach|reindex)\b/i.test(sql)
+            && !confirm("This query can change data. A backup is taken first, but the change applies immediately.\n\nRun it?")) {
+            return;
+        }
 
         $("#resultGrid").empty();
 

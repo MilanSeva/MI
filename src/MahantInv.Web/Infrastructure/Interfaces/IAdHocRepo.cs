@@ -14,5 +14,7 @@ namespace MahantInv.Web.Infrastructure.Interfaces
         Task<IEnumerable<dynamic>> QueryObjectAsync(string query);
         Task<T> QueryScalarAsync<T>(string sql);
         Task<IEnumerable<T>> QueryAsync<T>(string sql);
+        /// <summary>True when the SQL contains no statement that can change data or schema.</summary>
+        bool IsReadOnly(string sql);
     }
 }

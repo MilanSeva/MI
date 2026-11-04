@@ -9,11 +9,13 @@ ActionCellRenderer.prototype.init = function (params) {
     var btn = '';
     if (params.data.enabled && hasAccess) {
         btn += '<a href="#" class="link-primary" onclick="Common.OpenModal(this)" data-id="' + params.data.id + '" data-target="AddEditProduct" title="Edit"><i class="bi bi-pencil-square fs-6"></i></a>';
+        btn += ' <a href="#" class="link-warning" onclick="Stock.OpenAdjust(this); return false;" data-id="' + params.data.id + '" title="Adjust stock"><i class="bi bi-box-seam fs-6"></i></a>';
         btn += ' <a href="#" class="link-danger" onclick="Common.DeleteProduct(this)" data-id="' + params.data.id + '" title="Delete"><i class="bi bi-trash3 fs-6"></i></a>';
     }
-    else {
+    else if (!params.data.enabled) {
         btn += '<span class="badge badge-dark">Deleted</span>';
     }
+    btn += ' <a href="#" class="link-info" onclick="Stock.OpenHistory(this); return false;" data-id="' + params.data.id + '" title="Stock history"><i class="bi bi-clock-history fs-6"></i></a>';
     this.eGui.innerHTML = btn;
 }
 
@@ -138,7 +140,8 @@ var productGridAPIOptions = {
             headerName: 'Order Bulk Quantity', field: 'orderBulkQuantity', filter: 'agTextColumnFilter', headerTooltip: 'Order Bulk Quantity', editable: true
         },
         {
-            headerName: 'Current Stock', field: 'currentStock', filter: 'agNumberColumnFilter', headerTooltip: 'Stock', editable: true
+            // Not edited inline: changes go through the Adjust stock dialog so they carry a reason
+            headerName: 'Current Stock', field: 'currentStock', filter: 'agNumberColumnFilter', headerTooltip: 'Stock (use the box icon to adjust)', editable: false
             , cellClassRules: stockClassRules
         },
         {
@@ -780,7 +783,181 @@ class Common {
     }
 }
 
+// Stock adjust / history / reset dialogs (Views/Product/_StockModals.cshtml)
+let stockHistoryGridAPI;
+class Stock {
+    static #toast(message, isError) {
+        const text = Array.isArray(message) ? message.join(' ') : message;
+        (isError ? toastr.error : toastr.success)(text, '', { positionClass: 'toast-top-center' });
+    }
+
+    static async #post(url, body) {
+        const response = await fetch(baseUrl + url, {
+            method: 'POST',
+            body: JSON.stringify(body),
+            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok && !data.errors) {
+            data.errors = [response.status === 403 ? 'You do not have permission for this.' : 'Unexpected error'];
+        }
+        return data;
+    }
+
+    static OpenAdjust(mthis) {
+        const row = productGridAPI.getRowNode($(mthis).data('id')).data;
+        $('#AdjustStockErrorSection').empty();
+        $('#AdjustStockProductId').val(row.id);
+        $('#AdjustStockProductName').text(row.name);
+        $('#AdjustStockCurrent').val(row.currentStock);
+        $('#AdjustStockNew').val(row.currentStock);
+        $('#AdjustStockReason').val('');
+        $('#AdjustStockNote').val('');
+        $('#AdjustStockDifference').text('');
+        $('#AdjustStockModal').modal('show');
+        setTimeout(() => $('#AdjustStockNew').trigger('focus').trigger('select'), 300);
+    }
+
+    static ShowDifference() {
+        const current = parseFloat($('#AdjustStockCurrent').val()) || 0;
+        const value = parseFloat($('#AdjustStockNew').val());
+        if (isNaN(value)) { $('#AdjustStockDifference').text(''); return; }
+        const diff = Math.round((value - current) * 100) / 100;
+        $('#AdjustStockDifference').text(diff === 0 ? 'No change' : (diff > 0 ? '+' : '') + diff);
+    }
+
+    static async SaveAdjust(mthis) {
+        const productId = parseInt($('#AdjustStockProductId').val());
+        const newQuantity = $('#AdjustStockNew').val();
+        const reason = $('#AdjustStockReason').val();
+        const note = $('#AdjustStockNote').val();
+        $('#AdjustStockErrorSection').empty();
+        if (newQuantity === '' || parseFloat(newQuantity) < 0) {
+            $('#AdjustStockErrorSection').text('New stock must be 0 or more.');
+            return;
+        }
+        if (!reason) {
+            $('#AdjustStockErrorSection').text('Select a reason.');
+            return;
+        }
+        $(mthis).prop('disabled', true);
+        try {
+            const data = await Stock.#post('api/inventory/adjust', { productId, newQuantity: parseFloat(newQuantity), reason, note });
+            if (data.success) {
+                const rowNode = productGridAPI.getRowNode(productId);
+                restoreOldValue(rowNode, 'currentStock', data.currentStock);
+                productGridAPI.flashCells({ rowNodes: [rowNode], columns: ['currentStock'] });
+                $('#AdjustStockModal').modal('hide');
+                Stock.#toast(data.changed ? 'Stock updated' : 'Stock unchanged');
+            }
+            else {
+                $('#AdjustStockErrorSection').text((data.errors || ['Update failed']).join(' '));
+            }
+        }
+        catch (error) {
+            console.log(error);
+            $('#AdjustStockErrorSection').text('Network or server error');
+        }
+        finally {
+            $(mthis).prop('disabled', false);
+        }
+    }
+
+    static OpenHistory(mthis) {
+        const row = productGridAPI.getRowNode($(mthis).data('id')).data;
+        $('#StockHistoryProductName').text(row.name);
+        $('#StockHistoryModal').data('productId', row.id).modal('show');
+    }
+
+    static async #loadHistory(productId) {
+        if (!stockHistoryGridAPI) {
+            stockHistoryGridAPI = agGrid.createGrid(document.querySelector('#StockHistoryGrid'), {
+                columnDefs: [
+                    {
+                        headerName: 'Date', field: 'modifiedAt', minWidth: 160, sort: 'desc',
+                        valueFormatter: p => p.value ? moment(p.value).format('DD-MMM-YYYY hh:mm A') : ''
+                    },
+                    {
+                        headerName: 'Change', field: 'change', minWidth: 90,
+                        valueFormatter: p => p.value == null ? '' : (p.value > 0 ? '+' : '') + Math.round(p.value * 100) / 100,
+                        cellStyle: p => p.value == null ? null : { color: p.value < 0 ? '#ff6b6b' : '#51cf66' }
+                    },
+                    { headerName: 'Balance', field: 'balance', minWidth: 90, valueFormatter: p => p.value == null ? '' : Math.round(p.value * 100) / 100 },
+                    { headerName: 'Description', field: 'description', flex: 2, minWidth: 200, wrapText: true, autoHeight: true },
+                    { headerName: 'User', field: 'user', minWidth: 110 },
+                ],
+                defaultColDef: { sortable: true, resizable: true, filter: true, flex: 1 },
+                overlayNoRowsTemplate: '<span>No stock history for this product.</span>',
+                theme: agGrid.themeQuartz.withParams({
+                    backgroundColor: "#1e2838",
+                    foregroundColor: "#FFFFFFCC",
+                    browserColorScheme: "dark",
+                }, "dark-red"),
+            });
+        }
+        stockHistoryGridAPI.setGridOption('rowData', []);
+        stockHistoryGridAPI.setGridOption('loading', true);
+        try {
+            const response = await fetch(baseUrl + 'api/inventory/history/' + productId);
+            stockHistoryGridAPI.setGridOption('rowData', response.ok ? await response.json() : []);
+            if (!response.ok) Stock.#toast('Could not load stock history', true);
+        }
+        catch (error) {
+            console.log(error);
+            Stock.#toast('Network or server error', true);
+        }
+        finally {
+            stockHistoryGridAPI.setGridOption('loading', false);
+        }
+    }
+
+    static OpenReset() {
+        $('#ResetStockErrorSection').empty();
+        $('#ResetStockNote').val('');
+        $('#ResetStockConfirm').val('');
+        $('#ResetStockModal').modal('show');
+    }
+
+    static async ResetAll(mthis) {
+        $('#ResetStockErrorSection').empty();
+        if ($('#ResetStockConfirm').val().trim() !== 'RESET') {
+            $('#ResetStockErrorSection').text('Type RESET to confirm.');
+            return;
+        }
+        $(mthis).prop('disabled', true);
+        try {
+            const data = await Stock.#post('api/inventory/reset-all', { confirm: 'RESET', note: $('#ResetStockNote').val() });
+            if (data.success) {
+                $('#ResetStockModal').modal('hide');
+                Stock.#toast(`Stock reset for ${data.count} product(s). Backup: ${data.backup}`);
+                const products = await fetch(baseUrl + 'api/products').then(r => r.json());
+                productGridAPI.setGridOption('rowData', products);
+            }
+            else {
+                $('#ResetStockErrorSection').text((data.errors || ['Reset failed']).join(' '));
+            }
+        }
+        catch (error) {
+            console.log(error);
+            $('#ResetStockErrorSection').text('Network or server error');
+        }
+        finally {
+            $(mthis).prop('disabled', false);
+        }
+    }
+
+    static init() {
+        $('#AdjustStockNew').on('input', Stock.ShowDifference);
+        $('#AdjustStockNew').on('keydown', e => { if (e.key === 'Enter') $('#AdjustStockReason').trigger('focus'); });
+        // The grid needs a visible container to size itself, so load once the dialog is open
+        $('#StockHistoryModal').on('shown.bs.modal', function () {
+            Stock.#loadHistory($(this).data('productId'));
+        });
+    }
+}
+
 jQuery(document).ready(function () {
+    Stock.init();
     Common.init();
     Common.ApplyAGGrid();
     Common.GetDefaultFilters();

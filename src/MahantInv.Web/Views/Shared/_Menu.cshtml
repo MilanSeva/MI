@@ -3,6 +3,9 @@
     @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.User))
     {
         <li class="nav-item">
+            <a class="nav-link text-white" href="/">Dashboard</a>
+        </li>
+        <li class="nav-item">
             <a class="nav-link text-white" href="/Home/Sell">Sell Products</a>
         </li>
     }
@@ -31,6 +34,9 @@
         </li>
         <li class="nav-item">
             <a class="nav-link text-white" href="/UnitType/Index">Unit Type</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link text-white" href="/StockReport/Index">Reports</a>
         </li>
     }
     @if (User.IsInRole(Roles.Admin))

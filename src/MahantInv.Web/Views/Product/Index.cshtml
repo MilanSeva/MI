@@ -40,6 +40,10 @@
                 <button class="btn btn-outline-success btn-sm text-nowrap" onclick="Common.ExportToExcel()">Export</button>
                 <button class="btn btn-outline-primary btn-sm text-nowrap" onclick="Common.OpenModal(this)" data-id="0" data-target="AddEditProduct">New</button>
             }
+            @if (User.IsInRole(MahantInv.Web.Infrastructure.Utility.Meta.Roles.Admin))
+            {
+                <button class="btn btn-outline-danger btn-sm text-nowrap" onclick="Stock.OpenReset()" title="Set every product's stock to 0">Reset all stock</button>
+            }
         </div>
     </div>
     @* <div class="card-header">
@@ -63,6 +67,7 @@
     </div>
 </div>
 @await Html.PartialAsync("_AddEditProduct", new MahantInv.Web.Infrastructure.Dtos.Product.ProductCreateDto())
+@await Html.PartialAsync("_StockModals")
 <div id="SaveFilterModal" class="modal" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">

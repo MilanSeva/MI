@@ -11,7 +11,20 @@ namespace MahantInv.Web.Infrastructure.Utility
             public const string ProductView = "ProductView";
             public const string SellView = "SellView";
         }
-        public static DateTime Now = DateTime.UtcNow;
+        public static DateTime Now => DateTime.UtcNow;
+
+        // Reasons offered when stock is adjusted by hand; stored in ProductInventoryHistory.Note
+        public static class StockAdjustReasons
+        {
+            public const string CountCorrection = "Count correction";
+            public const string Damaged = "Damaged";
+            public const string Expired = "Expired";
+            public const string OpeningStock = "Opening stock";
+            public const string Reset = "Stock reset";
+            public const string Other = "Other";
+
+            public static readonly string[] All = { CountCorrection, Damaged, Expired, OpeningStock, Reset, Other };
+        }
         public class OrderStatusTypes
         {
             public const string Ordered = "Ordered";

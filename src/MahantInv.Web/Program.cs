@@ -118,6 +118,10 @@ builder.Services.AddTransient<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddHttpClient<GoogleCaptchaService>();
 builder.Services.AddScoped<IAdHocRepo, AdHocRepo>();
+builder.Services.AddScoped<IInventoryService, InventoryService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IDatabaseBackupService, DatabaseBackupService>();
+builder.Services.AddHostedService<DailyBackupHostedService>();
 builder.Host.UseServiceProviderFactory(new AutofacServiceProviderFactory());
 //builder.Host.ConfigureContainer<ContainerBuilder>(cb => cb.Populate(builder.Services));
 // Register Autofac modules
@@ -150,6 +154,7 @@ using (var scope = app.Services.CreateScope())
     var seedService = scope.ServiceProvider;
     var context = seedService.GetRequiredService<MIDbContext>();
     await context.Database.EnsureCreatedAsync();
+    await SchemaUpgrader.UpgradeAsync(context);
 
     var userManager = seedService.GetRequiredService<UserManager<MIIdentityUser>>();
     var roleManager = seedService.GetRequiredService<RoleManager<MIIdentityRole>>();

@@ -16,7 +16,7 @@ namespace MahantInv.Web.Infrastructure.Data
     public class AdHocRepo : IAdHocRepo
     {
         private readonly MIDbContext _context;
-        static readonly Regex ddmlRegex = new("\"[^\"]*\"|'[^']*'|(\\b(insert|update|delete|create|alter|drop|begin|commit|rollback)\\b)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        static readonly Regex ddmlRegex = new("\"[^\"]*\"|'[^']*'|(\\b(insert|update|delete|replace|upsert|create|alter|drop|begin|commit|rollback|pragma|vacuum|attach|detach|reindex)\\b)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         public AdHocRepo(MIDbContext context)
         {
@@ -95,6 +95,8 @@ namespace MahantInv.Web.Infrastructure.Data
         {
             return !ddmlRegex.Matches(sql).Any(m => m.Groups[1].Success);
         }
+
+        public bool IsReadOnly(string sql) => sql == null || IsSelectOnly(sql);
 
         public async Task<DataSet> QueryAsync(string query)
         {

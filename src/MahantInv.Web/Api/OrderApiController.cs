@@ -4,6 +4,7 @@ using MahantInv.Web.Infrastructure.Dtos.Purchase;
 using MahantInv.Web.Infrastructure.Entities;
 using MahantInv.Web.Infrastructure.Interfaces;
 using MahantInv.Web.Infrastructure.Utility;
+using MahantInv.Web.Service;
 using MahantInv.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -24,19 +25,13 @@ namespace MahantInv.Web.Api
     {
         private readonly ILogger<OrderApiController> _logger;
         private readonly IOrdersRepository _orderRepository;
-        private readonly IProductInventoryRepository _productInventoryRepository;
-        private readonly IAsyncRepository<ProductInventoryHistory> _productInventoryHistoryRepository;
-        private readonly IUnitOfWork _unitOfWork;
-        private readonly IAsyncRepository<OrderTransaction> _orderTransactionRepository;
+        private readonly IInventoryService _inventoryService;
         private readonly MIDbContext _context;
-        public OrderApiController(MIDbContext context, IMapper mapper, IUnitOfWork unitOfWork, IAsyncRepository<OrderTransaction> orderTransactionRepository, IAsyncRepository<ProductInventoryHistory> productInventoryHistoryRepository, IProductInventoryRepository productInventoryRepository, ILogger<OrderApiController> logger, IOrdersRepository orderRepository) : base(mapper)
+        public OrderApiController(MIDbContext context, IMapper mapper, IInventoryService inventoryService, ILogger<OrderApiController> logger, IOrdersRepository orderRepository) : base(mapper)
         {
             _logger = logger;
             _orderRepository = orderRepository;
-            _productInventoryRepository = productInventoryRepository;
-            _unitOfWork = unitOfWork;
-            _productInventoryHistoryRepository = productInventoryHistoryRepository;
-            _orderTransactionRepository = orderTransactionRepository;
+            _inventoryService = inventoryService;
             _context = context;
         }
         [HttpPost("orders")]
@@ -162,28 +157,8 @@ namespace MahantInv.Web.Api
             }
             if (isReceived)
             {
-                ProductInventory? productInventory = await _context.ProductInventories.FindAsync(order.ProductId);
-                if (productInventory == null)
-                {
-                    productInventory = new()
-                    {
-                        LastModifiedById = User.FindFirst(ClaimTypes.NameIdentifier).Value,
-                        RefNo = order.RefNo,
-                        ModifiedAt = Meta.Now,
-                        ProductId = order.ProductId.Value,
-                        Quantity = order.ReceivedQuantity.Value
-                    };
-                    await _context.ProductInventories.AddAsync(productInventory);
-                }
-                else
-                {
-                    ProductInventoryHistory piHistory = _mapper.Map<ProductInventoryHistory>(productInventory);
-                    _context.ProductInventoryHistories.Add(piHistory);
-                    productInventory.RefNo = order.RefNo;
-                    productInventory.ModifiedAt = Meta.Now;
-                    productInventory.LastModifiedById = User.FindFirst(ClaimTypes.NameIdentifier).Value;
-                    productInventory.Quantity += order.ReceivedQuantity.Value;
-                }
+                await _inventoryService.ChangeStockAsync(order.ProductId.Value, order.ReceivedQuantity.Value,
+                    order.RefNo, "Purchase received", User.FindFirst(ClaimTypes.NameIdentifier).Value);
             }
             if (orderDto.Id == 0)
             {
@@ -343,22 +318,9 @@ namespace MahantInv.Web.Api
 
                 if (order.Status.Title.Equals(Meta.OrderStatusTypes.Received))
                 {
-                    //Get Product Inventory
-                    ProductInventory productInventory = await _context.ProductInventories
-                        .Where(x => x.ProductId == order.ProductId)
-                        .SingleOrDefaultAsync();
-                    if (productInventory != null)
-                    {
-                        productInventory.Quantity -= order.ReceivedQuantity.Value;
-                        //Get Product Inventory History
-                        ProductInventoryHistory productInventoryHistory = await _context.ProductInventoryHistories
-                            .Where(x => x.ProductId == order.ProductId && x.RefNo == order.RefNo)
-                            .SingleOrDefaultAsync();
-                        if (productInventoryHistory != null)
-                        {
-                            _context.ProductInventoryHistories.Remove(productInventoryHistory);
-                        }
-                    }
+                    // Take the received stock back out; history keeps the receipt and records this reversal
+                    await _inventoryService.ChangeStockAsync(order.ProductId.Value, -order.ReceivedQuantity.Value,
+                        order.RefNo, "Purchase deleted", User.FindFirst(ClaimTypes.NameIdentifier).Value);
                 }
                 _context.ProductExpiries.RemoveRange(order.ProductExpiries);
                 _context.OrderTransactions.RemoveRange(order.OrderTransactions);

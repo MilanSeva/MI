@@ -1,4 +1,5 @@
 ﻿using MahantInv.Web.Infrastructure.Interfaces;
+using MahantInv.Web.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -12,10 +13,12 @@ namespace MahantInv.Web.Controllers
     public class ReportController : Controller
     {
         private readonly IAdHocRepo _adHocRepo;
+        private readonly IDatabaseBackupService _backupService;
 
-        public ReportController(IAdHocRepo adHocService)
+        public ReportController(IAdHocRepo adHocService, IDatabaseBackupService backupService)
         {
             _adHocRepo = adHocService;
+            _backupService = backupService;
         }
         public async Task<IActionResult> fa9f3be62c748689d5b041dadf4ccf9()
         {
@@ -36,6 +39,11 @@ namespace MahantInv.Web.Controllers
                 {
                     ViewBag.Tables = await _adHocRepo.GetSchemaAsync();
                     ViewBag.Query = query;
+                    // Anything that can change data runs only after a backup succeeds
+                    if (!_adHocRepo.IsReadOnly(query))
+                    {
+                        await _backupService.BackupAsync("before-sql");
+                    }
                     var result = await _adHocRepo.QueryObjectAsync(query);
                     JsonSerializerOptions o = new()
                     {

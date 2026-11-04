@@ -42,3 +42,11 @@ function fillProductNameSuggestions($modal, products) {
     fill('#ProductNameSuggestions', products.map(p => p.name));
     fill('#ProductGujaratiNameSuggestions', products.map(p => p.gujaratiName));
 }
+
+// Selling more than the recorded stock is allowed; remind the user to enter the purchase so stock catches up
+function warnIfNegativeStock(currentStock, productName) {
+    if (typeof currentStock === 'number' && currentStock < 0) {
+        const name = productName ? productName + ': ' : '';
+        toastr.warning(`${name}stock is now ${Math.round(currentStock * 100) / 100}. Add the purchase entry to bring it up to date.`, 'Negative stock', { positionClass: 'toast-top-center', timeOut: 8000 });
+    }
+}

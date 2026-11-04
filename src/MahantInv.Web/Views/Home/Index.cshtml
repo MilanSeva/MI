@@ -1,4 +1,229 @@
-﻿@{
-    ViewData["Title"] = "Home";
+﻿@using static MahantInv.Web.Infrastructure.Utility.Meta
+@{
+    ViewData["Title"] = "Dashboard";
+    bool showDashboard = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.User);
 }
-<h1>જય સ્વામિનારાયણ</h1>
+@if (!showDashboard)
+{
+    <h1>જય સ્વામિનારાયણ</h1>
+}
+else
+{
+    <style>
+        /* Dashboard tokens: the app is always dark (data-bs-theme="dark"); colors validated against the card surface */
+        .viz-root {
+            color-scheme: dark;
+            --surface: #212529;
+            --surface-raised: #2b3035;
+            --text-primary: #f0efec;
+            --text-secondary: #c3c2b7;
+            --text-muted: #9a988f;
+            --grid: #343a40;
+            --baseline: #495057;
+            --border: rgba(255,255,255,0.08);
+            --series-sales: #3987e5;      /* categorical slot 1 (dark) */
+            --series-purchase: #d95926;   /* categorical slot 2 (dark) */
+            --status-good: #0ca30c;
+            --status-warning: #fab219;
+            --status-critical: #d03b3b;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            color: var(--text-primary);
+        }
+        .viz-root .dash-header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .viz-root .dash-title { margin: 0; font-size: 1.35rem; font-weight: 600; }
+        .viz-root .dash-subtitle { color: var(--text-secondary); font-size: .85rem; }
+        .viz-root .dash-controls { display: flex; gap: 8px; align-items: center; }
+        .viz-root .period-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+        .viz-root .period-switch button { background: transparent; border: 0; color: var(--text-secondary); padding: 4px 12px; font-size: .85rem; }
+        .viz-root .period-switch button[aria-pressed="true"] { background: var(--surface-raised); color: var(--text-primary); font-weight: 600; }
+        .viz-root .period-switch button:hover { color: var(--text-primary); }
+        .viz-root .icon-btn { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); border-radius: 8px; padding: 3px 9px; }
+        .viz-root .icon-btn:hover { color: var(--text-primary); }
+        .viz-root .updated { color: var(--text-muted); font-size: .78rem; }
+
+        .viz-root .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; height: 100%; }
+        .viz-root .panel-title { font-size: .95rem; font-weight: 600; margin: 0; }
+        .viz-root .panel-subtitle { color: var(--text-muted); font-size: .78rem; margin: 2px 0 12px; }
+        .viz-root .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+        .viz-root .panel a.more { color: var(--text-secondary); font-size: .8rem; text-decoration: none; white-space: nowrap; }
+        .viz-root .panel a.more:hover { color: var(--text-primary); text-decoration: underline; }
+
+        /* KPI tiles */
+        .viz-root a.kpi { display: block; color: inherit; text-decoration: none; }
+        .viz-root .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; height: 100%; transition: border-color .15s; }
+        .viz-root a.kpi:hover, .viz-root a.kpi:focus-visible { border-color: rgba(255,255,255,0.25); outline: none; }
+        .viz-root .kpi-label { color: var(--text-secondary); font-size: .8rem; display: flex; align-items: center; gap: 6px; }
+        .viz-root .kpi-value { font-size: 1.75rem; font-weight: 600; line-height: 1.2; margin-top: 6px; }
+        .viz-root .kpi-meta { color: var(--text-muted); font-size: .76rem; margin-top: 4px; min-height: 1.1em; }
+        .viz-root .kpi-meta .delta { color: var(--text-secondary); }
+        .viz-root .kpi-meta .bi { font-size: 1rem; vertical-align: -2px; margin-right: 1px; }
+        .viz-root .kpi-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .viz-root .status-icon.good { color: var(--status-good); }
+        .viz-root .status-icon.warning { color: var(--status-warning); }
+        .viz-root .status-icon.critical { color: var(--status-critical); }
+
+        /* Ranked bars */
+        .viz-root .bars { display: grid; grid-template-columns: minmax(90px, 38%) minmax(0, 1fr); row-gap: 8px; column-gap: 12px; align-items: center; }
+        .viz-root .bar-label { color: var(--text-secondary); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .viz-root .bar-row { display: flex; align-items: center; gap: 8px; min-width: 0; border-left: 1px solid var(--baseline); height: 22px; cursor: default; }
+        .viz-root .bar-row:focus-visible { outline: 1px solid var(--text-secondary); outline-offset: 2px; }
+        .viz-root .bar { height: 14px; border-radius: 0 4px 4px 0; min-width: 2px; flex: none; }
+        .viz-root .bar-value { color: var(--text-primary); font-size: .78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .viz-root .bar-row:hover .bar, .viz-root .bar-row:focus-visible .bar { filter: brightness(1.2); }
+
+        /* Trend */
+        .viz-root .legend { display: flex; gap: 16px; color: var(--text-secondary); font-size: .8rem; margin-bottom: 8px; }
+        .viz-root .legend .key { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; border-radius: 1px; }
+        .viz-root .trend { position: relative; height: 240px; }
+        .viz-root .trend svg { display: block; width: 100%; height: 100%; overflow: visible; }
+        .viz-root .trend text { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+        .viz-root details.data-table summary { color: var(--text-muted); font-size: .78rem; cursor: pointer; margin-top: 8px; }
+
+        /* Reorder table */
+        .viz-root table.reorder { width: 100%; font-size: .82rem; }
+        .viz-root table.reorder th { color: var(--text-muted); font-weight: 500; padding: 4px 0; border-bottom: 1px solid var(--grid); }
+        .viz-root table.reorder td { padding: 6px 0; border-bottom: 1px solid var(--grid); color: var(--text-secondary); }
+        .viz-root table.reorder td:first-child { color: var(--text-primary); max-width: 0; width: 60%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; }
+        .viz-root table.reorder .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+        .viz-root .empty { color: var(--text-muted); font-size: .85rem; padding: 24px 0; text-align: center; }
+
+        /* Tooltip */
+        .viz-tooltip { position: fixed; z-index: 2000; pointer-events: none; background: #111315; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 8px 10px; font-size: .8rem; color: #f0efec; box-shadow: 0 6px 20px rgba(0,0,0,.4); max-width: 260px; display: none; }
+        .viz-tooltip .tt-title { color: #c3c2b7; margin-bottom: 4px; }
+        .viz-tooltip .tt-row { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+        .viz-tooltip .tt-row strong { font-variant-numeric: tabular-nums; }
+        .viz-tooltip .key { display: inline-block; width: 12px; height: 2px; border-radius: 1px; }
+
+        /* Loading placeholder */
+        .viz-root .skeleton { background: linear-gradient(90deg, var(--surface) 0%, var(--surface-raised) 50%, var(--surface) 100%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: 6px; color: transparent !important; }
+        @@keyframes shimmer { to { background-position: -200% 0; } }
+        @@media (prefers-reduced-motion: reduce) { .viz-root .skeleton { animation: none; } }
+    </style>
+
+    <div class="viz-root" id="dashboard">
+        <div class="dash-header">
+            <div>
+                <h1 class="dash-title">Dashboard</h1>
+                <div class="dash-subtitle" id="dashPeriodText">&nbsp;</div>
+            </div>
+            <div class="dash-controls">
+                <div class="period-switch" role="group" aria-label="Period">
+                    <button type="button" data-days="7" aria-pressed="false">7 days</button>
+                    <button type="button" data-days="30" aria-pressed="true">30 days</button>
+                    <button type="button" data-days="90" aria-pressed="false">90 days</button>
+                </div>
+                <button type="button" class="icon-btn" id="dashRefresh" title="Refresh" aria-label="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3" id="kpiRow">
+            <div class="col-6 col-md-4 col-xl-2">
+                <a class="kpi" href="/Home/Sell" id="kpiSales">
+                    <div class="kpi-label"><i class="bi bi-cart-check"></i> Sales entries</div>
+                    <div class="kpi-value skeleton">0000</div>
+                    <div class="kpi-meta"></div>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <a class="kpi" href="/Order/Index" id="kpiSpend">
+                    <div class="kpi-label"><i class="bi bi-bag"></i> Purchase spend</div>
+                    <div class="kpi-value skeleton">0000</div>
+                    <div class="kpi-meta"></div>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <a class="kpi" href="/Order/Index" id="kpiPayables">
+                    <div class="kpi-label"><i class="bi bi-wallet2"></i> Payables due</div>
+                    <div class="kpi-value skeleton">0000</div>
+                    <div class="kpi-meta"></div>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <a class="kpi" href="/Order/Index" id="kpiPending">
+                    <div class="kpi-label"><i class="bi bi-hourglass-split"></i> Pending orders</div>
+                    <div class="kpi-value skeleton">0000</div>
+                    <div class="kpi-meta"></div>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <a class="kpi" href="/StockReport/Index" id="kpiLow">
+                    <div class="kpi-label"><span class="status-icon"></span> Low stock</div>
+                    <div class="kpi-value skeleton">0000</div>
+                    <div class="kpi-meta">below reorder level</div>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <a class="kpi" href="/Product/Index" id="kpiNegative">
+                    <div class="kpi-label"><span class="status-icon"></span> Negative stock</div>
+                    <div class="kpi-value skeleton">0000</div>
+                    <div class="kpi-meta">purchase entry pending</div>
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-12 col-lg-6">
+                <section class="panel" aria-labelledby="topSoldTitle">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title" id="topSoldTitle">Top 10 products sold</h2>
+                            <div class="panel-subtitle">Quantity sold</div>
+                        </div>
+                        <a class="more" href="/StockReport/Index">Usage report →</a>
+                    </div>
+                    <div id="topSold" class="bars" data-series="sales"></div>
+                </section>
+            </div>
+            <div class="col-12 col-lg-6">
+                <section class="panel" aria-labelledby="topPurchasedTitle">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title" id="topPurchasedTitle">Top 10 products purchased</h2>
+                            <div class="panel-subtitle">Quantity received</div>
+                        </div>
+                        <a class="more" href="/Order/Index">Purchases →</a>
+                    </div>
+                    <div id="topPurchased" class="bars" data-series="purchase"></div>
+                </section>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-12 col-lg-8">
+                <section class="panel" aria-labelledby="trendTitle">
+                    <h2 class="panel-title" id="trendTitle">Sales and purchases per day</h2>
+                    <div class="panel-subtitle">Number of entries</div>
+                    <div class="legend" aria-hidden="true">
+                        <span><span class="key" style="background: var(--series-sales)"></span>Sales</span>
+                        <span><span class="key" style="background: var(--series-purchase)"></span>Purchases received</span>
+                    </div>
+                    <div class="trend" id="trend"></div>
+                    <details class="data-table">
+                        <summary>Show as table</summary>
+                        <div id="trendTable" class="mt-2" style="max-height: 240px; overflow-y: auto;"></div>
+                    </details>
+                </section>
+            </div>
+            <div class="col-12 col-lg-4">
+                <section class="panel" aria-labelledby="reorderTitle">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title" id="reorderTitle">Needs reorder</h2>
+                            <div class="panel-subtitle">Most urgent first</div>
+                        </div>
+                        <a class="more" href="/StockReport/Index">Suggestions →</a>
+                    </div>
+                    <div id="needsReorder"></div>
+                </section>
+            </div>
+        </div>
+    </div>
+    <div class="viz-tooltip" id="vizTooltip" role="tooltip"></div>
+}
+@section Scripts {
+    @if (showDashboard)
+    {
+        <script src="~/Home/dashboard.js" type="text/javascript" asp-append-version="true"></script>
+    }
+}

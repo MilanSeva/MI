@@ -6,6 +6,7 @@ using MahantInv.Web.Infrastructure.Entities;
 using MahantInv.Web.Infrastructure.Interfaces;
 using MahantInv.Web.Infrastructure.Utility;
 using MahantInv.Web.Infrastructure.ViewModels;
+using MahantInv.Web.Service;
 using MahantInv.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -34,6 +35,7 @@ namespace MahantInv.Web.Api
         private readonly ICategoryRepository _categoryRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly MIDbContext _context;
+        private readonly IInventoryService _inventoryService;
         // Allowed image MIME types for validation
         private static readonly string[] AllowedImageMimeTypes = new[]
         {
@@ -43,8 +45,9 @@ namespace MahantInv.Web.Api
         "image/bmp",
         "image/svg+xml"
         };
-        public ProductApiController(MIDbContext context, IUnitOfWork unitOfWork, IStorageRepository storageRepository, IMapper mapper, ILogger<ProductApiController> logger, IProductsRepository productRepository, ICategoryRepository categoryRepository) : base(mapper)
+        public ProductApiController(MIDbContext context, IUnitOfWork unitOfWork, IStorageRepository storageRepository, IMapper mapper, ILogger<ProductApiController> logger, IProductsRepository productRepository, ICategoryRepository categoryRepository, IInventoryService inventoryService) : base(mapper)
         {
+            _inventoryService = inventoryService;
             _logger = logger;
             _productRepository = productRepository;
             _storageRepository = storageRepository;
@@ -344,39 +347,9 @@ namespace MahantInv.Web.Api
                     {
                         return BadRequest(new { success = false, message = "Current Stock must be a non-negative integer." });
                     }
-                    var stock = await _context.ProductInventories.FirstOrDefaultAsync(s => s.ProductId == product.Id);
-                    // Also add entry in ProductInventory History
-                    if (stock == null)
-                    {
-                        stock = new ProductInventory
-                        {
-                            ProductId = product.Id,
-                            Quantity = currentStock
-                        };
-                        await _context.ProductInventories.AddAsync(stock);
-                        ProductInventoryHistory productInventoryHistory= new ProductInventoryHistory
-                        {
-                            ProductId = product.Id,
-                            Quantity = currentStock,
-                            RefNo = "Adjust Initial Stock",
-                            LastModifiedById = User.FindFirst(ClaimTypes.NameIdentifier).Value,
-                            ModifiedAt = Meta.Now
-                        };
-                        await _context.ProductInventoryHistories.AddAsync(productInventoryHistory);
-                    }
-                    else
-                    {
-                        stock.Quantity = currentStock;
-                        _context.ProductInventories.Update(stock);
-                        ProductInventoryHistory productInventoryHistory= new ProductInventoryHistory
-                        {
-                            ProductId = product.Id,
-                            Quantity = currentStock,
-                            RefNo = "Adjust Stock",
-                            LastModifiedById = User.FindFirst(ClaimTypes.NameIdentifier).Value,
-                            ModifiedAt = Meta.Now
-                        };
-                    }
+                    // The grid opens the Adjust Stock dialog instead; kept for API callers
+                    await _inventoryService.SetStockAsync(product.Id, currentStock, InventoryApiController.NewAdjustRefNo(),
+                        StockAdjustReasons.CountCorrection, User.FindFirst(ClaimTypes.NameIdentifier).Value);
                     break;
                 case "reorderLevel":
                     request.NewValue = request.NewValue?.Trim();
