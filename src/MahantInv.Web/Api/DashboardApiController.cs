@@ -66,18 +66,14 @@ namespace MahantInv.Web.Api
                 .ToListAsync();
 
             // ---- Purchases received over both periods (one row per order; small)
+            // Quantities and counts only: the dashboard deliberately shows no money figures
             var received = await _context.Orders
                 .Where(o => o.StatusId == OrderStatusTypes.Received && o.ReceivedDate >= prevStartD && o.ReceivedDate < endD)
-                .Select(o => new { o.ProductId, o.ReceivedDate, o.ReceivedQuantity, o.NetAmount })
+                .Select(o => new { o.ProductId, o.ReceivedDate, o.ReceivedQuantity })
                 .ToListAsync();
             var receivedNow = received.Where(o => o.ReceivedDate >= startD).ToList();
             var receivedPrev = received.Where(o => o.ReceivedDate < startD).ToList();
 
-            // ---- Open purchases and what is still owed on them
-            var unpaid = await _context.Orders
-                .Where(o => o.StatusId != OrderStatusTypes.Cancelled && o.PaymentStatus != PaymentStatuses.Paid)
-                .Select(o => new { o.NetAmount, Paid = o.OrderTransactions.Sum(t => (double)t.Amount) })
-                .ToListAsync();
             var pending = await _context.Orders
                 .Where(o => o.StatusId == OrderStatusTypes.Ordered)
                 .GroupBy(o => 1)
@@ -99,7 +95,7 @@ namespace MahantInv.Web.Api
                 .ToListAsync();
             var products = stock.ToDictionary(p => p.Id);
             var topPurchased = receivedNow.GroupBy(o => o.ProductId)
-                .Select(g => new { ProductId = g.Key, Quantity = g.Sum(o => o.ReceivedQuantity ?? 0), Amount = g.Sum(o => o.NetAmount ?? 0), Orders = g.Count() })
+                .Select(g => new { ProductId = g.Key, Quantity = g.Sum(o => o.ReceivedQuantity ?? 0), Orders = g.Count() })
                 .OrderByDescending(g => g.Quantity).Take(10).ToList();
             // Products deleted since they were sold/bought aren't in the active list; fetch their names in one query
             var missing = topSold.Take(10).Select(t => t.ProductId).Concat(topPurchased.Select(t => t.ProductId))
@@ -136,17 +132,13 @@ namespace MahantInv.Web.Api
                 generatedAt = DateTime.Now,
                 kpis = new
                 {
-                    sales = new { value = salesNow, previous = salesPrev, products = topSold.Count },
-                    purchaseSpend = new
+                    sales = new { value = salesNow, previous = salesPrev },
+                    productsSold = new { value = topSold.Count, active = stock.Count },
+                    purchases = new
                     {
-                        value = Math.Round(receivedNow.Sum(o => o.NetAmount ?? 0), 2),
-                        previous = Math.Round(receivedPrev.Sum(o => o.NetAmount ?? 0), 2),
-                        orders = receivedNow.Count
-                    },
-                    payables = new
-                    {
-                        value = Math.Round(unpaid.Sum(o => Math.Max((o.NetAmount ?? 0) - o.Paid, 0)), 2),
-                        orders = unpaid.Count(o => (o.NetAmount ?? 0) - o.Paid > 0.009)
+                        value = receivedNow.Count,
+                        previous = receivedPrev.Count,
+                        products = receivedNow.Select(o => o.ProductId).Distinct().Count()
                     },
                     pendingOrders = new
                     {
@@ -157,7 +149,7 @@ namespace MahantInv.Web.Api
                     negativeStock = new { value = negative.Count }
                 },
                 topSold = topSold.Take(10).Select(t => new { name = Name(t.ProductId), unit = Unit(t.ProductId), quantity = t.Quantity, entries = t.Entries }),
-                topPurchased = topPurchased.Select(t => new { name = Name(t.ProductId), unit = Unit(t.ProductId), quantity = t.Quantity, amount = Math.Round(t.Amount, 2), orders = t.Orders }),
+                topPurchased = topPurchased.Select(t => new { name = Name(t.ProductId), unit = Unit(t.ProductId), quantity = t.Quantity, orders = t.Orders }),
                 daily,
                 // Most urgent first: negative stock, then furthest below reorder level
                 needsReorder = negative.Concat(low)

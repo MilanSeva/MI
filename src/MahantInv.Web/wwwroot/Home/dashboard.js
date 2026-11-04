@@ -5,8 +5,6 @@
 
     const tooltip = document.getElementById('vizTooltip');
     const nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
-    const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
-    const moneyCompact = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 });
     const css = name => getComputedStyle(root).getPropertyValue(name).trim();
     const STORAGE_KEY = 'dashboard-days';
     let days = 30;
@@ -21,7 +19,6 @@
         if (text != null) node.textContent = text;
         return node;
     }
-    const formatMoney = v => Math.abs(v) >= 1e7 ? moneyCompact.format(v) : money.format(v);
     const shortDate = iso => moment(iso).format('DD MMM');
 
     function deltaText(value, previous) {
@@ -88,9 +85,8 @@
 
     function renderKpis(k) {
         setKpi('kpiSales', nf.format(k.sales.value), deltaNodes(k.sales.value, k.sales.previous, true));
-        setKpi('kpiSpend', formatMoney(k.purchaseSpend.value), deltaNodes(k.purchaseSpend.value, k.purchaseSpend.previous, null));
-        setKpi('kpiPayables', formatMoney(k.payables.value),
-            k.payables.orders ? `across ${k.payables.orders} purchase${k.payables.orders === 1 ? '' : 's'}` : 'nothing owed');
+        setKpi('kpiProductsSold', nf.format(k.productsSold.value), `of ${nf.format(k.productsSold.active)} active products`);
+        setKpi('kpiPurchases', nf.format(k.purchases.value), deltaNodes(k.purchases.value, k.purchases.previous, null));
         setKpi('kpiPending', nf.format(k.pendingOrders.value),
             k.pendingOrders.oldestDays != null ? `oldest ${k.pendingOrders.oldestDays} day${k.pendingOrders.oldestDays === 1 ? '' : 's'} ago` : 'none waiting');
         setKpi('kpiLow', nf.format(k.lowStock.value), undefined, k.lowStock.value
@@ -284,7 +280,7 @@
         renderBars(document.getElementById('topSold'), data.topSold, css('--series-sales'), 'No sales in this period.',
             i => [{ value: nf.format(i.quantity), label: 'sold' }, { value: nf.format(i.entries), label: i.entries === 1 ? 'entry' : 'entries' }]);
         renderBars(document.getElementById('topPurchased'), data.topPurchased, css('--series-purchase'), 'No purchases received in this period.',
-            i => [{ value: nf.format(i.quantity), label: 'received' }, { value: formatMoney(i.amount), label: 'spent' }, { value: nf.format(i.orders), label: i.orders === 1 ? 'order' : 'orders' }]);
+            i => [{ value: nf.format(i.quantity), label: 'received' }, { value: nf.format(i.orders), label: i.orders === 1 ? 'order' : 'orders' }]);
         renderTrend(data.daily);
         renderTrendTable(data.daily);
         renderReorder(data.needsReorder);

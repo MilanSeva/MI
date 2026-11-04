@@ -93,10 +93,17 @@ public sealed class DashboardApiTests : IDisposable
 
         Assert.Equal(3, k.GetProperty("sales").GetProperty("value").GetInt32());
         Assert.Equal(1, k.GetProperty("sales").GetProperty("previous").GetInt32());
-        Assert.Equal(1300, k.GetProperty("purchaseSpend").GetProperty("value").GetDouble());
-        Assert.Equal(999, k.GetProperty("purchaseSpend").GetProperty("previous").GetDouble());
-        Assert.Equal(800, k.GetProperty("payables").GetProperty("value").GetDouble());   // 1000-400 + 200
-        Assert.Equal(2, k.GetProperty("payables").GetProperty("orders").GetInt32());
+        Assert.Equal(2, k.GetProperty("productsSold").GetProperty("value").GetInt32());   // Rice, Salt
+        Assert.Equal(3, k.GetProperty("productsSold").GetProperty("active").GetInt32());
+        Assert.Equal(2, k.GetProperty("purchases").GetProperty("value").GetInt32());
+        Assert.Equal(1, k.GetProperty("purchases").GetProperty("previous").GetInt32());
+        Assert.Equal(2, k.GetProperty("purchases").GetProperty("products").GetInt32());
+
+        // No money anywhere in the payload
+        string raw = json.GetRawText();
+        Assert.DoesNotContain("amount", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("spend", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("payable", raw, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(1, k.GetProperty("pendingOrders").GetProperty("value").GetInt32());
         Assert.Equal(2, k.GetProperty("pendingOrders").GetProperty("oldestDays").GetInt32());
         Assert.Equal(1, k.GetProperty("lowStock").GetProperty("value").GetInt32());
