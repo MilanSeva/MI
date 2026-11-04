@@ -55,26 +55,6 @@ namespace MahantInv.Web.Controllers
         {
             return View();
         }
-        //[HttpPost]
-        //public async Task<IActionResult> VerifyCaptcha(string gRecaptchaResponse)
-        //{
-        //    if (string.IsNullOrWhiteSpace(gRecaptchaResponse))
-        //    {
-        //        ModelState.AddModelError(string.Empty, "Captcha is required.");
-        //        return View("Index");
-        //    }
-
-        //    var captchaResult = await _captchaService.VerifyCaptchaAsync(gRecaptchaResponse);
-
-        //    if (!captchaResult.Success || captchaResult.Score < 0.5)
-        //    {
-        //        // Show visible reCAPTCHA v2 or reject the request
-        //        return View("CaptchaRequired");
-        //    }
-
-        //    // Proceed with form submission
-        //    return RedirectToAction("Success");
-        //}
         public IActionResult Error()
         {
             return View();

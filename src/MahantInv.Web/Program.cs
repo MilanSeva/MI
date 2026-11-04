@@ -116,7 +116,8 @@ builder.Services.AddTransient<IProductUsageRepository, ProductUsageRepository>()
 builder.Services.AddTransient<IStorageRepository, StorageRepository>();
 builder.Services.AddTransient<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IEmailService, EmailService>();
-builder.Services.AddHttpClient<GoogleCaptchaService>();
+builder.Services.Configure<GoogleCaptchaOptions>(builder.Configuration.GetSection(GoogleCaptchaOptions.Section));
+builder.Services.AddHttpClient<GoogleCaptchaService>(client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddScoped<IAdHocRepo, AdHocRepo>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddMemoryCache();

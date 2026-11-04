@@ -40,7 +40,7 @@
                 </div>
                 <div class="card-footer">
                     <div class="form-group">
-                        <button type="submit" class="btn btn-success">Log in</button>
+                        <button type="submit" id="loginButton" class="btn btn-success">Log in</button>
                     </div>
                     @* <div class="form-group">
 
@@ -60,16 +60,43 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 
-    <script type="text/javascript">
-         $(document).ready(function () {
-            $('#account').on('submit', function (e) {
-                e.preventDefault(); // Prevent default form submission
-                // Generate reCAPTCHA token
-                grecaptcha.execute('6Lc0gKAqAAAAAEQxmKiHtpSyV_WXojjc0ccWbUaK', { action: 'submit' }).then(function (token) {
-                    $('#Input_gRecaptchaResponse').val(token); // Set the token in the hidden field
-                    $('#account')[0].submit(); // Submit the form
+    @if (Model.Captcha.IsActive)
+    {
+        <script src="https://www.google.com/recaptcha/api.js?render=@Uri.EscapeDataString(Model.Captcha.SiteKey)" async defer></script>
+        <script type="text/javascript">
+            $(function () {
+                const siteKey = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Captcha.SiteKey));
+                const action = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(LoginModel.CaptchaAction));
+                const $form = $('#account');
+                const $button = $('#loginButton');
+
+                function showError(message) {
+                    $form.find('[data-valmsg-summary]').removeClass('validation-summary-valid').addClass('validation-summary-errors')
+                        .find('ul').empty().append($('<li>').text(message));
+                    $button.prop('disabled', false).text('Log in');
+                }
+
+                $form.on('submit', function (e) {
+                    if ($form.data('captcha-ready')) return;          // token attached; let the real submit through
+                    e.preventDefault();
+                    if ($.validator && !$form.valid()) return;          // show field errors before asking Google
+                    if (typeof grecaptcha === 'undefined') {
+                        showError("Couldn't load Google reCAPTCHA. Check your internet connection and reload the page.");
+                        return;
+                    }
+                    $button.prop('disabled', true).text('Checking…');
+                    grecaptcha.ready(function () {
+                        // Tokens expire after 2 minutes, so request one at submit time
+                        grecaptcha.execute(siteKey, { action: action }).then(function (token) {
+                            $('#Input_gRecaptchaResponse').val(token);
+                            $form.data('captcha-ready', true);
+                            $form[0].submit();
+                        }, function () {
+                            showError("Google reCAPTCHA failed. Please try again.");
+                        });
+                    });
                 });
             });
-        });
-    </script>
+        </script>
+    }
 }

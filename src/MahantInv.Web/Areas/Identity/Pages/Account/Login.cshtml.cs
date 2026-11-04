@@ -50,9 +50,14 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
 
             [Display(Name = "Remember me?")]
             public bool RememberMe { get; set; }
-            [Required]
+            // Checked by GoogleCaptchaService (not [Required]: it is empty when the captcha is switched off)
             public string gRecaptchaResponse { get; set; }
         }
+
+        /// <summary>Action name the browser requests the token for; the server rejects tokens issued for anything else.</summary>
+        public const string CaptchaAction = "login";
+
+        public GoogleCaptchaOptions Captcha => _captchaService.Options;
 
         public async Task OnGetAsync(string returnUrl = null)
         {
@@ -77,13 +82,17 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
 
             if (ModelState.IsValid)
             {
-                var captchaResult = await _captchaService.VerifyCaptchaAsync(Input.gRecaptchaResponse);
-
-                //if (!captchaResult.Success || captchaResult.Score < 0.5)
-                //{
-                //    // Show visible reCAPTCHA v2 or reject the request
-                //    return Page();
-                //}
+                // Before touching the password, so bots can't use this form to guess passwords
+                var captchaResult = await _captchaService.VerifyAsync(Input.gRecaptchaResponse, CaptchaAction,
+                    HttpContext.Connection.RemoteIpAddress?.ToString());
+                if (!captchaResult.Passed)
+                {
+                    _logger.LogWarning("Login blocked by reCAPTCHA ({Reason}) for {User}", captchaResult.Reason, Input.Email);
+                    ModelState.AddModelError(string.Empty, captchaResult.Reason == "verify-unavailable"
+                        ? "We couldn't check that you're not a robot (Google reCAPTCHA is unreachable). Please try again in a moment."
+                        : "We couldn't confirm you're not a robot. Please try logging in again.");
+                    return Page();
+                }
                 MIIdentityUser identityUser;
                 identityUser = await _userManager.FindByNameAsync(Input.Email);
                 if (identityUser == null)
