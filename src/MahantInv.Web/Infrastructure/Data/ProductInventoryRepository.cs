@@ -49,6 +49,17 @@ namespace MahantInv.Web.Infrastructure.Data
                 .ToListAsync();
         }
 
+        /// <summary>
+        /// Permanently deletes every notification (any status) created before the start of the given date.
+        /// </summary>
+        public Task<int> DeleteNotificationsBefore(DateTime date)
+        {
+            DateTime cutoff = date.Date;
+            return _context.Notifications
+                .Where(n => n.CreatedAt < cutoff)
+                .ExecuteDeleteAsync();
+        }
+
         public async Task IFStockLowGenerateNotification(int productId)
         {
             ProductInventory productInventory = await GetByProductId(productId);

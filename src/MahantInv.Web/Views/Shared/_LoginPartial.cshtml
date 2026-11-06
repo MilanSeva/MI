@@ -15,8 +15,13 @@
             <div class="modal-header d-flex align-items-center">
                 <h5 class="modal-title text-white">Notifications</h5>
 
-                <!-- Search Box added to the right -->
-                <div class="ms-auto">
+                <!-- Delete-before-date and search box on the right -->
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    <label for="NotificationDeleteBeforeDate" class="text-white text-nowrap mb-0">Delete before</label>
+                    <input type="date" id="NotificationDeleteBeforeDate" class="form-control" style="width:auto" title="Notifications created before this date will be permanently deleted" />
+                    <button type="button" class="btn btn-danger text-nowrap" onclick="MyNotification.DeleteBeforeDate(this)">
+                        <i class="bi bi-trash"></i> Delete
+                    </button>
                     <input type="text" class="form-control" placeholder="Search notifications..." onkeyup="MyNotification.NotificationSearch(this)" />
                 </div>
 

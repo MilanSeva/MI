@@ -11,5 +11,6 @@ namespace MahantInv.Web.Infrastructure.Interfaces
         Task<ProductInventory> GetByProductId(int productId);
         Task IFStockLowGenerateNotification(int productId);
         Task<IEnumerable<NotificationViewDTO>> GetNotificationByStatus(List<string> status);
+        Task<int> DeleteNotificationsBefore(System.DateTime date);
     }
 }

@@ -2,6 +2,7 @@
 using MahantInv.Web.Infrastructure.Entities;
 using MahantInv.Web.Infrastructure.Interfaces;
 using MahantInv.Web.Infrastructure.Utility;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using System;
@@ -80,6 +81,30 @@ namespace MahantInv.Web.Api
                 await _notificationRepository.UpdateAsync(notification);
 
                 return Ok();
+            }
+            catch (Exception e)
+            {
+                string GUID = Guid.NewGuid().ToString();
+                _logger.LogError(e, GUID, null);
+                return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
+            }
+        }
+
+        /// <summary>
+        /// Permanently deletes all notifications created before the given date (yyyy-MM-dd).
+        /// </summary>
+        [Authorize(Roles = Meta.Roles.Admin + "," + Meta.Roles.User)]
+        [HttpDelete("notification/deletebefore")]
+        public async Task<IActionResult> DeleteNotificationsBefore([FromQuery] DateTime? date)
+        {
+            try
+            {
+                if (date == null)
+                {
+                    return BadRequest(new { success = false, errors = new[] { "Please select a date." } });
+                }
+                int deletedCount = await _productInventoryReposiroty.DeleteNotificationsBefore(date.Value);
+                return Ok(new { success = true, deletedCount });
             }
             catch (Exception e)
             {

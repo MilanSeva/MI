@@ -28,6 +28,10 @@ var notificationGridAPIOptions = {
         {
             headerName: 'Status', field: 'status', filter: 'agTextColumnFilter', headerTooltip: 'Status'
         },
+        {
+            headerName: 'Created On', field: 'createdAt', headerTooltip: 'Created On', sort: 'desc',
+            valueFormatter: params => params.value ? moment(params.value).format('DD-MMM-YYYY hh:mm A') : ''
+        },
         //{
         //    headerName: '', field: 'id', headerTooltip: 'Action', pinned: 'right', suppressSizeToFit: true,
         //    cellRenderer: 'actionCellRenderer',
@@ -73,6 +77,7 @@ class MyNotification {
             .then((response) => response.json())
             .then(data => {
                 notificationGridAPI.setGridOption("rowData", data.myNotifications);
+                notificationIds = [];
                 if (data.myNotifications.length != 0) {
                     $.each(data.myNotifications, function (i, v) {
                         if (v.status === 'Pending') {
@@ -148,6 +153,39 @@ class MyNotification {
         //    down = true;
         //}
     }
+    static async DeleteBeforeDate(mthis) {
+        const date = $('#NotificationDeleteBeforeDate').val();
+        if (!date) {
+            toastr.warning("Please select a date.", '', { positionClass: 'toast-top-center' });
+            return;
+        }
+        const displayDate = moment(date).format('DD-MMM-YYYY');
+        if (!confirm(`Are you sure you want to permanently delete ALL notifications created before ${displayDate}?\n\nThis action cannot be undone.`)) {
+            return;
+        }
+
+        $(mthis).prop('disabled', true);
+        try {
+            const response = await fetch(baseUrl + 'api/notification/deletebefore?date=' + encodeURIComponent(date), { method: 'DELETE' });
+            const data = await response.json().catch(() => ({}));
+            if (response.ok && data.success) {
+                toastr.success(`${data.deletedCount} notification(s) deleted.`, '', { positionClass: 'toast-top-center' });
+                $('#NotificationDeleteBeforeDate').val('');
+                await MyNotification.GetPendingORNotifiedNotifications();
+            }
+            else {
+                toastr.error((data.errors && data.errors.join(', ')) || "Delete failed", '', { positionClass: 'toast-top-center' });
+            }
+        }
+        catch (error) {
+            console.log(error);
+            toastr.error("Network or server error", '', { positionClass: 'toast-top-center' });
+        }
+        finally {
+            $(mthis).prop('disabled', false);
+        }
+    }
+
     static NotificationSearch(mthis) {
         var search = $(mthis).val();
         notificationGridAPI.setGridOption(
