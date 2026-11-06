@@ -1,5 +1,8 @@
 ﻿using MahantInv.Web.Infrastructure.Identity;
+using MahantInv.Web.Infrastructure.Utility;
 using MahantInv.Web.Service;
+using System;
+using System.Linq;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -18,15 +21,19 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
         private readonly SignInManager<MIIdentityUser> _signInManager;
         private readonly ILogger<LoginModel> _logger;
         private readonly GoogleCaptchaService _captchaService;
+        private readonly MfaService _mfaService;
+
+        private const string LockedOutMessage = "Too many failed attempts. Your account is locked for 15 minutes.";
 
         public LoginModel(SignInManager<MIIdentityUser> signInManager,
             ILogger<LoginModel> logger,
-            UserManager<MIIdentityUser> userManager, GoogleCaptchaService captchaService)
+            UserManager<MIIdentityUser> userManager, GoogleCaptchaService captchaService, MfaService mfaService)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _logger = logger;
             _captchaService = captchaService;
+            _mfaService = mfaService;
         }
 
         [BindProperty]
@@ -99,9 +106,28 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
                 {
                     identityUser = await _userManager.FindByEmailAsync(Input.Email);
                 }
-                if (identityUser == null || !await _userManager.CheckPasswordAsync(identityUser, Input.Password))
+                if (identityUser == null)
                 {
                     ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+                    return Page();
+                }
+                // Older accounts were created with lockout off; without it failed attempts are never counted
+                if (!await _userManager.GetLockoutEnabledAsync(identityUser))
+                {
+                    await _userManager.SetLockoutEnabledAsync(identityUser, true);
+                }
+                if (await _userManager.IsLockedOutAsync(identityUser))
+                {
+                    _logger.LogWarning("Login attempt on locked-out account {User}", identityUser.UserName);
+                    ModelState.AddModelError(string.Empty, LockedOutMessage);
+                    return Page();
+                }
+                if (!await _userManager.CheckPasswordAsync(identityUser, Input.Password))
+                {
+                    await _userManager.AccessFailedAsync(identityUser);
+                    ModelState.AddModelError(string.Empty, await _userManager.IsLockedOutAsync(identityUser)
+                        ? LockedOutMessage
+                        : "Invalid login attempt.");
                     return Page();
                 }
                 if (!identityUser.IsActive)
@@ -109,40 +135,24 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
                     ModelState.AddModelError(string.Empty, "Account Deactivated. Please contact Admin.");
                     return Page();
                 }
-                //await _signInManager.SignInAsync(identityUser, Input.RememberMe);
-                if (identityUser.IsMfaEnabled)
+                // MFA-exempt users sign in straight after the password check
+                if (Meta.MfaExemptUserNames.Contains(identityUser.UserName, StringComparer.OrdinalIgnoreCase))
                 {
-                    return RedirectToPage("VerifyAuthenticator", new { UserName = identityUser.Email, Input.RememberMe });
+                    await _userManager.ResetAccessFailedCountAsync(identityUser);
+                    await _signInManager.SignInAsync(identityUser, Input.RememberMe);
+                    _logger.LogInformation("MFA-exempt user {User} signed in with password only", identityUser.UserName);
+                    if (await _userManager.IsInRoleAsync(identityUser, Meta.Roles.SellView))
+                    {
+                        return RedirectToAction("QuickSell", "Home");
+                    }
+                    return RedirectToPage("/Index");
                 }
-                else
-                {
-                    // Sign in user partially to access EnableAuthenticator page
-                    return RedirectToPage("/Account/EnableAuthenticator", new { UserName = identityUser.Email });
-                }
-                //await _signInManager.SignInAsync(identityUser, Input.RememberMe);
-                return RedirectToPage("/Index");
-
-                // This doesn't count login failures towards account lockout
-                // To enable password failures to trigger account lockout, set lockoutOnFailure: true
-                var result = await _signInManager.PasswordSignInAsync(identityUser, Input.Password, Input.RememberMe, lockoutOnFailure: false);
-                if (result.Succeeded && identityUser.IsMfaEnabled)
-                {
-                    return RedirectToAction("VerifyMfa");
-                }
-                if (result.RequiresTwoFactor)
-                {
-                    return RedirectToPage("./LoginWith2fa", new { ReturnUrl = returnUrl, RememberMe = Input.RememberMe });
-                }
-                if (result.IsLockedOut)
-                {
-                    _logger.LogWarning("User account locked out.");
-                    return RedirectToPage("./Lockout");
-                }
-                else
-                {
-                    ModelState.AddModelError(string.Empty, "Invalid login attempt.");
-                    return Page();
-                }
+                // MFA is mandatory for everyone else: remember the password step in Identity's
+                // encrypted two-factor cookie, then ask for the code (or set the app up the first time)
+                await _mfaService.BeginAsync(identityUser);
+                return identityUser.IsMfaEnabled
+                    ? RedirectToPage("./VerifyAuthenticator", new { Input.RememberMe })
+                    : RedirectToPage("./EnableAuthenticator", new { Input.RememberMe });
             }
 
             // If we got this far, something failed, redisplay form

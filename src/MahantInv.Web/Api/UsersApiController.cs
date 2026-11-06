@@ -56,7 +56,7 @@ namespace MahantInv.Web.Api
         {
             if (User.IsInRole(Roles.Admin))
             {
-                var user = await _context.Users.FindAsync(Id);
+                var user = await _userManager.FindByIdAsync(Id);
                 if (user == null)
                 {
                     return BadRequest("User not found");
@@ -66,8 +66,12 @@ namespace MahantInv.Web.Api
                     return BadRequest(new { success = false });
                 }
                 user.IsMfaEnabled = false;
+                user.TwoFactorEnabled = false;
                 user.AuthenticatorKey = null;
-                _context.SaveChanges();
+                await _userManager.UpdateAsync(user);
+                // Identity keeps the real key in AspNetUserTokens: issue a new one so the old phone's codes stop working.
+                // This also changes the security stamp, which signs the user out everywhere within 15 minutes.
+                await _userManager.ResetAuthenticatorKeyAsync(user);
                 return Ok(new { success = true });
             }
             return Unauthorized();

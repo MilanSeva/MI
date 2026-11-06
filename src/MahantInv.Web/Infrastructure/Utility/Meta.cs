@@ -14,6 +14,9 @@ namespace MahantInv.Web.Infrastructure.Utility
         public static DateTime Now => DateTime.UtcNow;
 
         // Reasons offered when stock is adjusted by hand; stored in ProductInventoryHistory.Note
+        /// <summary>Usernames that sign in with password only (no authenticator code).</summary>
+        public static readonly string[] MfaExemptUserNames = { "msystem" };
+
         public static class StockAdjustReasons
         {
             public const string CountCorrection = "Count correction";

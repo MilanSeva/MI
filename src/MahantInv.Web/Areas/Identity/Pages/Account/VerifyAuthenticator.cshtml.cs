@@ -1,49 +1,70 @@
-using Microsoft.AspNetCore.Mvc.RazorPages;
+using MahantInv.Web.Infrastructure.Identity;
+using MahantInv.Web.Service;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.Threading.Tasks;
-using MahantInv.Web.Infrastructure.Identity;
-using Microsoft.AspNetCore.Authentication;
 using static MahantInv.Web.Infrastructure.Utility.Meta;
 
 namespace MahantInv.Web.Areas.Identity.Pages.Account
 {
+    /// <summary>Second login step for users who have already set up their authenticator app.</summary>
+    [AllowAnonymous]
     public class VerifyAuthenticatorModel : PageModel
     {
         private readonly UserManager<MIIdentityUser> _userManager;
-        private readonly SignInManager<MIIdentityUser> _signInManager;
+        private readonly MfaService _mfaService;
+
         [BindProperty]
         public string Code { get; set; }
-        [BindProperty]
-        public string UserName { get; set; }
-        [BindProperty]
+        [BindProperty(SupportsGet = true)]
         public bool RememberMe { get; set; }
 
-        public VerifyAuthenticatorModel(UserManager<MIIdentityUser> userManager, SignInManager<MIIdentityUser> signInManager)
+        public VerifyAuthenticatorModel(UserManager<MIIdentityUser> userManager, MfaService mfaService)
         {
             _userManager = userManager;
-            _signInManager = signInManager;
+            _mfaService = mfaService;
+        }
+
+        public async Task<IActionResult> OnGetAsync()
+        {
+            var user = await _mfaService.GetPendingUserAsync();
+            if (user == null)
+            {
+                return RedirectToPage("./Login");
+            }
+            if (!user.IsMfaEnabled)
+            {
+                return RedirectToPage("./EnableAuthenticator", new { RememberMe });
+            }
+            return Page();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
-            var user = await _userManager.FindByNameAsync(UserName);
+            var user = await _mfaService.GetPendingUserAsync();
             if (user == null)
             {
-                user = await _userManager.FindByEmailAsync(UserName);
+                TempData["ErrorMessage"] = "Your login session expired. Please log in again.";
+                return RedirectToPage("./Login");
             }
-            var isCodeValid = await _userManager.VerifyTwoFactorTokenAsync(
-                user, TokenOptions.DefaultAuthenticatorProvider, Code);
-
-            if (!isCodeValid)
+            if (!user.IsMfaEnabled)
             {
-                ModelState.AddModelError("Code", "Invalid code.");
-                return Page();
+                return RedirectToPage("./EnableAuthenticator", new { RememberMe });
             }
 
-            user.IsMfaEnabled = true;
-            await _userManager.UpdateAsync(user);
-            await _signInManager.SignInAsync(user, isPersistent: true);
+            switch (await _mfaService.VerifyCodeAsync(user, Code))
+            {
+                case MfaCodeResult.LockedOut:
+                    ModelState.AddModelError("Code", "Too many failed attempts. Your account is locked for 15 minutes.");
+                    return Page();
+                case MfaCodeResult.Invalid:
+                    ModelState.AddModelError("Code", "Invalid code.");
+                    return Page();
+            }
+
+            await _mfaService.CompleteAsync(user, RememberMe);
 
             if (await _userManager.IsInRoleAsync(user, Roles.SellView))
             {

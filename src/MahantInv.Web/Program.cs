@@ -52,6 +52,10 @@ services.AddIdentity<MIIdentityUser, MIIdentityRole>(options =>
 {
     options.SignIn.RequireConfirmedAccount = true;
     options.Tokens.AuthenticatorTokenProvider = TokenOptions.DefaultAuthenticatorProvider;
+    // Wrong passwords and wrong authenticator codes share this counter
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+    options.Lockout.AllowedForNewUsers = true;
 })
     .AddEntityFrameworkStores<MIDbContext>()
     .AddDefaultTokenProviders();
@@ -116,6 +120,8 @@ builder.Services.AddTransient<IProductUsageRepository, ProductUsageRepository>()
 builder.Services.AddTransient<IStorageRepository, StorageRepository>();
 builder.Services.AddTransient<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<MfaService>();
 builder.Services.Configure<GoogleCaptchaOptions>(builder.Configuration.GetSection(GoogleCaptchaOptions.Section));
 builder.Services.AddHttpClient<GoogleCaptchaService>(client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddScoped<IAdHocRepo, AdHocRepo>();

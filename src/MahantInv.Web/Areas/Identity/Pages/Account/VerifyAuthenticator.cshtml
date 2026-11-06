@@ -21,7 +21,7 @@
             </div>
             <div class="card-body">
                 <p class="mb-4 text-center">
-                    Enter the 6-digit code from your Authenticator App to verify the setup. Once verified, two-factor authentication will be enabled for your account.
+                    Enter the 6-digit code shown in your Authenticator App to finish logging in.
                 </p>
                 <!-- Error Section -->
                 @if (!ModelState.IsValid)
@@ -38,7 +38,7 @@
                 <form method="post" id="mfaverificationform">
                     <div class="mb-3">
                         <label for="verificationCode" class="form-label">Verification Code</label>
-                        <input type="text" id="Code" name="Code" class="form-control" placeholder="Enter 6-digit code" required>
+                        <input type="text" id="Code" name="Code" class="form-control" placeholder="Enter 6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
                         <div class="form-text">
                             Check your Authenticator App for the code.
                         </div>

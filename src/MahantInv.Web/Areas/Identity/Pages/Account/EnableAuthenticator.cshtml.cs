@@ -1,96 +1,92 @@
-﻿namespace MahantInv.Web.Areas.Identity.Pages.Account
-{
-    using Microsoft.AspNetCore.Identity;
-    using Microsoft.AspNetCore.Mvc;
-    using Microsoft.AspNetCore.Mvc.RazorPages;
-    using QRCoder;
-    using QRCoder.Core;
-    using System.Threading.Tasks;
-    using System;
-    using MahantInv.Web.Infrastructure.Identity;
-    using static Org.BouncyCastle.Crypto.Engines.SM2Engine;
-    using QRCoder.Core.Generators;
-    using QRCoder.Core.Renderers;
+﻿using MahantInv.Web.Infrastructure.Identity;
+using MahantInv.Web.Service;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using System.Threading.Tasks;
+using static MahantInv.Web.Infrastructure.Utility.Meta;
 
+namespace MahantInv.Web.Areas.Identity.Pages.Account
+{
+    /// <summary>
+    /// Mandatory one-time authenticator setup, shown after the password step to users who haven't set it up yet.
+    /// Users who already have it set up are never shown their key again.
+    /// </summary>
+    [AllowAnonymous]
     public class EnableAuthenticatorModel : PageModel
     {
         private readonly UserManager<MIIdentityUser> _userManager;
+        private readonly MfaService _mfaService;
 
         public string QrCodeImage { get; set; }
         public string SharedKey { get; set; }
         [BindProperty]
         public string Code { get; set; }
-        [BindProperty]
-        public string UserName { get; set; }
+        [BindProperty(SupportsGet = true)]
+        public bool RememberMe { get; set; }
 
-        public EnableAuthenticatorModel(UserManager<MIIdentityUser> userManager)
+        public EnableAuthenticatorModel(UserManager<MIIdentityUser> userManager, MfaService mfaService)
         {
             _userManager = userManager;
+            _mfaService = mfaService;
         }
 
-        public async Task<IActionResult> OnGetAsync(string userName)
+        public async Task<IActionResult> OnGetAsync()
         {
-            UserName = userName;
-            var user = await _userManager.FindByNameAsync(UserName);
+            var user = await _mfaService.GetPendingUserAsync();
             if (user == null)
             {
-                user = await _userManager.FindByEmailAsync(UserName);
+                return RedirectToPage("./Login");
             }
-
-            var authenticatorKey = await _userManager.GetAuthenticatorKeyAsync(user);
-            if (string.IsNullOrEmpty(authenticatorKey))
+            if (user.IsMfaEnabled)
             {
-                await _userManager.ResetAuthenticatorKeyAsync(user);
-                authenticatorKey = await _userManager.GetAuthenticatorKeyAsync(user);
+                return RedirectToPage("./VerifyAuthenticator", new { RememberMe });
             }
 
-            SharedKey = authenticatorKey;
-            QrCodeImage = GenerateQrCode(user.Email, authenticatorKey);
-
+            await LoadQrCodeAsync(user);
             return Page();
         }
+
         public async Task<IActionResult> OnPostAsync()
         {
-            var user = await _userManager.FindByNameAsync(UserName);
+            var user = await _mfaService.GetPendingUserAsync();
             if (user == null)
             {
-                user = await _userManager.FindByEmailAsync(UserName);
+                TempData["ErrorMessage"] = "Your login session expired. Please log in again.";
+                return RedirectToPage("./Login");
+            }
+            if (user.IsMfaEnabled)
+            {
+                return RedirectToPage("./VerifyAuthenticator", new { RememberMe });
             }
 
-            var isCodeValid = await _userManager.VerifyTwoFactorTokenAsync(
-                user, TokenOptions.DefaultAuthenticatorProvider, Code);
-
-            if (!isCodeValid)
+            var result = await _mfaService.VerifyCodeAsync(user, Code);
+            if (result != MfaCodeResult.Valid)
             {
-                ModelState.AddModelError("Code", "Invalid code.");
-                var authenticatorKey = await _userManager.GetAuthenticatorKeyAsync(user);
-                if (string.IsNullOrEmpty(authenticatorKey))
-                {
-                    await _userManager.ResetAuthenticatorKeyAsync(user);
-                    authenticatorKey = await _userManager.GetAuthenticatorKeyAsync(user);
-                }
-
-                SharedKey = authenticatorKey;
-                QrCodeImage = GenerateQrCode(user.Email, authenticatorKey);
+                ModelState.AddModelError("Code", result == MfaCodeResult.LockedOut
+                    ? "Too many failed attempts. Your account is locked for 15 minutes."
+                    : "Invalid code.");
+                await LoadQrCodeAsync(user);
                 return Page();
             }
 
             user.IsMfaEnabled = true;
+            user.TwoFactorEnabled = true;
             await _userManager.UpdateAsync(user);
+            await _mfaService.CompleteAsync(user, RememberMe);
 
-            return RedirectToPage("/Account/Login");
+            if (await _userManager.IsInRoleAsync(user, Roles.SellView))
+            {
+                return RedirectToAction("QuickSell", "Home");
+            }
+            return RedirectToPage("/Index");
         }
 
-        private string GenerateQrCode(string email, string key)
+        private async Task LoadQrCodeAsync(MIIdentityUser user)
         {
-            var qrCodeUri = $"otpauth://totp/Mahant Kothar:{email}?secret={key}&issuer=Mahant Kothar&digits=6";
-
-            using var qrGenerator = new QRCodeGenerator();
-            using var qrCodeData = qrGenerator.CreateQrCode(qrCodeUri, QRCodeGenerator.ECCLevel.Q);
-            using var qrCode = new PngByteQRCode(qrCodeData);
-
-            return $"data:image/png;base64,{Convert.ToBase64String(qrCode.GetGraphic(20))}";
+            SharedKey = await _mfaService.GetOrCreateKeyAsync(user);
+            QrCodeImage = MfaService.GenerateQrCode(user, SharedKey);
         }
     }
-
 }
