@@ -112,19 +112,40 @@ const stockClassRules = {
     'sick-days-warning': (params) => params.data.currentStock < params.data.reorderLevel
 };
 
-// Stock level dropdown ("" = all, "low", "sufficient"); remembered per browser, cleared by Reset
-const stockLevelFilterKey = 'products-stock-level-filter';
-let stockLevelFilter = '';
-try { stockLevelFilter = localStorage.getItem(stockLevelFilterKey) || ''; } catch (e) { }
-
-// Products without a reorder level are neither low nor sufficient, so they only show under "All"
-function stockLevelFilterPasses(node) {
-    const data = node.data;
-    if (!data || data.reorderLevel === null || data.reorderLevel === undefined || data.reorderLevel === '') return false;
-    const stock = Number(data.currentStock) || 0;
-    const reorderLevel = Number(data.reorderLevel);
-    return stockLevelFilter === 'low' ? stock < reorderLevel : stock >= reorderLevel;
+// Extra Current Stock filter options that compare stock with the row's own reorder level.
+// A filter option's predicate only receives the cell value, so filterValueGetter remembers the row:
+// AG Grid calls it for a row immediately before evaluating that row's filter conditions.
+let stockFilterRow = null;
+function stockFilterValueGetter(params) {
+    stockFilterRow = params.data;
+    return params.data ? params.data.currentStock : null;
 }
+// Products without a reorder level are neither below nor at/above it
+function compareStockWithReorderLevel(stock, below) {
+    const data = stockFilterRow;
+    if (!data || data.reorderLevel === null || data.reorderLevel === undefined || data.reorderLevel === '') return false;
+    const current = Number(stock) || 0;
+    const reorderLevel = Number(data.reorderLevel);
+    return below ? current < reorderLevel : current >= reorderLevel;
+}
+const currentStockFilterParams = {
+    filterOptions: [
+        {
+            displayKey: 'belowReorderLevel',
+            displayName: 'Below Reorder Level',
+            predicate: (_, cellValue) => compareStockWithReorderLevel(cellValue, true),
+            numberOfInputs: 0,
+        },
+        {
+            displayKey: 'atOrAboveReorderLevel',
+            displayName: 'At/Above Reorder Level',
+            predicate: (_, cellValue) => compareStockWithReorderLevel(cellValue, false),
+            numberOfInputs: 0,
+        },
+        'equals', 'notEqual', 'lessThan', 'lessThanOrEqual', 'greaterThan', 'greaterThanOrEqual', 'inRange', 'blank', 'notBlank',
+    ],
+    defaultOption: 'equals',
+};
 var productGridAPIOptions = {
 
     // define grid columns
@@ -156,6 +177,7 @@ var productGridAPIOptions = {
         {
             // Not edited inline: changes go through the Adjust stock dialog so they carry a reason
             headerName: 'Current Stock', field: 'currentStock', filter: 'agNumberColumnFilter', headerTooltip: 'Stock (use the box icon to adjust)', editable: false
+            , filterParams: currentStockFilterParams, filterValueGetter: stockFilterValueGetter
             , cellClassRules: stockClassRules
         },
         {
@@ -215,8 +237,6 @@ var productGridAPIOptions = {
         }
     },
     onCellValueChanged: onCellValueChanged,
-    isExternalFilterPresent: () => stockLevelFilter !== '',
-    doesExternalFilterPass: stockLevelFilterPasses,
     animateRows: true,
     //rowSelection: {
     //    mode: 'singleRow',
@@ -396,13 +416,7 @@ class Common {
     }
     static ResetGrid(mthis) {
         localStorage.removeItem('f840074316684a1d9074edcd72023fb3');
-        try { localStorage.removeItem(stockLevelFilterKey); } catch (e) { }
         window.location.reload();
-    }
-    static ApplyStockLevelFilter(mthis) {
-        stockLevelFilter = $(mthis).val() || '';
-        try { localStorage.setItem(stockLevelFilterKey, stockLevelFilter); } catch (e) { }
-        productGridAPI.onFilterChanged();
     }
     static ApplyAGGrid() {
         var gridDiv = document.querySelector('#productsdata');
@@ -981,7 +995,6 @@ class Stock {
 jQuery(document).ready(function () {
     Stock.init();
     Common.init();
-    $('#stockLevelFilter').val(stockLevelFilter); // the grid already applies it via isExternalFilterPresent
     Common.ApplyAGGrid();
     Common.GetDefaultFilters();
 });
