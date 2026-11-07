@@ -50,3 +50,38 @@ function warnIfNegativeStock(currentStock, productName) {
         toastr.warning(`${name}stock is now ${Math.round(currentStock * 100) / 100}. Add the purchase entry to bring it up to date.`, 'Negative stock', { positionClass: 'toast-top-center', timeOut: 8000 });
     }
 }
+
+// Excel export for AG Grid Community (exportDataAsExcel is Enterprise-only).
+// Builds an .xlsx with SheetJS (open source, loaded in _Layout) from the grid's displayed columns and
+// filtered + sorted rows. Values go through each column's valueGetter/valueFormatter, so the sheet
+// matches what the user sees; plain numbers stay numeric. Columns with no header (action buttons) are skipped.
+function exportGridToExcel(gridApi, fileName, options) {
+    options = options || {};
+    if (!gridApi) return;
+    if (typeof XLSX === 'undefined') {
+        toastr.error('Excel export library failed to load.', '', { positionClass: 'toast-top-center' });
+        return;
+    }
+    const exclude = options.excludeColIds || [];
+    const columns = gridApi.getAllDisplayedColumns().filter(col => {
+        const def = col.getColDef();
+        return (def.headerName || '').trim() !== '' && !exclude.includes(col.getColId());
+    });
+    const rows = [columns.map(col => col.getColDef().headerName)];
+    gridApi.forEachNodeAfterFilterAndSort(node => {
+        if (node.group || !node.data) return;
+        rows.push(columns.map(col => {
+            const raw = gridApi.getCellValue({ rowNode: node, colKey: col });
+            if (typeof raw === 'number' && !col.getColDef().valueFormatter) return raw;
+            const shown = gridApi.getCellValue({ rowNode: node, colKey: col, useFormatted: true });
+            return shown == null ? '' : (Array.isArray(shown) ? shown.join(', ') : shown);
+        }));
+    });
+    const sheet = XLSX.utils.aoa_to_sheet(rows);
+    sheet['!cols'] = columns.map((col, i) => ({
+        wch: Math.min(60, Math.max(8, ...rows.map(r => String(r[i] ?? '').length)) + 2)
+    }));
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, (options.sheetName || 'Sheet1').substring(0, 31));
+    XLSX.writeFile(book, fileName);
+}

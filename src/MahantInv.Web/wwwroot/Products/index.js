@@ -752,7 +752,7 @@ class Common {
     }
 
     static async ExportToExcel() {
-        productGridAPI.exportDataAsExcel({ fileName: 'Products.xlsx' });
+        exportGridToExcel(productGridAPI, 'Products.xlsx', { sheetName: 'Products', excludeColIds: ['picturePath'] });
     }
 
     static Search(mthis) {

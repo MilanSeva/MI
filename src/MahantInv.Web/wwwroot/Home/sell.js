@@ -372,7 +372,7 @@ class Common {
     }
 
     static async ExportToExcel() {
-        productUsageGridOptions.api.exportDataAsExcel({ fileName: 'Usages.xlsx' });
+        exportGridToExcel(productUsageAPI, 'Usages.xlsx', { sheetName: 'Usages' });
     }
 }
 

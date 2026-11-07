@@ -917,7 +917,7 @@ class Common {
     }
 
     static async ExportToExcel() {
-        orderGridAPI.exportDataAsExcel({ fileName: 'Orders_' + $('#ordersdaterange').val() + '.xlsx' });
+        exportGridToExcel(orderGridAPI, 'Orders_' + $('#ordersdaterange').val() + '.xlsx', { sheetName: 'Orders' });
     }
 
     static async SaveProduct(mthis) {
