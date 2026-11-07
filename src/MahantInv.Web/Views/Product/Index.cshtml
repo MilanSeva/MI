@@ -28,6 +28,11 @@
 
         <!-- Right Section -->
         <div class="d-flex flex-wrap gap-2 align-items-center">
+            <select id="stockLevelFilter" class="form-select form-select-sm bg-dark text-white border-light w-auto" title="Filter by stock compared with reorder level" onchange="Common.ApplyStockLevelFilter(this)">
+                <option value="">All Stock Levels</option>
+                <option value="low">Low Stock (Below Reorder Level)</option>
+                <option value="sufficient">Sufficient Stock (At/Above Reorder Level)</option>
+            </select>
             <div class="input-group">
                 <span class="input-group-text bg-dark border-light text-white">
                     <i class="bi bi-search"></i>

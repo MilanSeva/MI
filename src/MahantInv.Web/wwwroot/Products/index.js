@@ -111,6 +111,20 @@ function onCellClickedEvent(params) {
 const stockClassRules = {
     'sick-days-warning': (params) => params.data.currentStock < params.data.reorderLevel
 };
+
+// Stock level dropdown ("" = all, "low", "sufficient"); remembered per browser, cleared by Reset
+const stockLevelFilterKey = 'products-stock-level-filter';
+let stockLevelFilter = '';
+try { stockLevelFilter = localStorage.getItem(stockLevelFilterKey) || ''; } catch (e) { }
+
+// Products without a reorder level are neither low nor sufficient, so they only show under "All"
+function stockLevelFilterPasses(node) {
+    const data = node.data;
+    if (!data || data.reorderLevel === null || data.reorderLevel === undefined || data.reorderLevel === '') return false;
+    const stock = Number(data.currentStock) || 0;
+    const reorderLevel = Number(data.reorderLevel);
+    return stockLevelFilter === 'low' ? stock < reorderLevel : stock >= reorderLevel;
+}
 var productGridAPIOptions = {
 
     // define grid columns
@@ -201,6 +215,8 @@ var productGridAPIOptions = {
         }
     },
     onCellValueChanged: onCellValueChanged,
+    isExternalFilterPresent: () => stockLevelFilter !== '',
+    doesExternalFilterPass: stockLevelFilterPasses,
     animateRows: true,
     //rowSelection: {
     //    mode: 'singleRow',
@@ -380,7 +396,13 @@ class Common {
     }
     static ResetGrid(mthis) {
         localStorage.removeItem('f840074316684a1d9074edcd72023fb3');
+        try { localStorage.removeItem(stockLevelFilterKey); } catch (e) { }
         window.location.reload();
+    }
+    static ApplyStockLevelFilter(mthis) {
+        stockLevelFilter = $(mthis).val() || '';
+        try { localStorage.setItem(stockLevelFilterKey, stockLevelFilter); } catch (e) { }
+        productGridAPI.onFilterChanged();
     }
     static ApplyAGGrid() {
         var gridDiv = document.querySelector('#productsdata');
@@ -959,6 +981,7 @@ class Stock {
 jQuery(document).ready(function () {
     Stock.init();
     Common.init();
+    $('#stockLevelFilter').val(stockLevelFilter); // the grid already applies it via isExternalFilterPresent
     Common.ApplyAGGrid();
     Common.GetDefaultFilters();
 });
