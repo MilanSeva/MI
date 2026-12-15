@@ -130,6 +130,7 @@ builder.Services.Configure<GoogleCaptchaOptions>(builder.Configuration.GetSectio
 builder.Services.AddHttpClient<GoogleCaptchaService>(client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddScoped<IAdHocRepo, AdHocRepo>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
+builder.Services.AddScoped<IProductChangelogService, ProductChangelogService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IDatabaseBackupService, DatabaseBackupService>();
 builder.Services.AddHostedService<DailyBackupHostedService>();

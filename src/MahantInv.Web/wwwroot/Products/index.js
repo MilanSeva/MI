@@ -19,6 +19,7 @@ ActionCellRenderer.prototype.init = function (params) {
         btn += '<span class="badge badge-dark">Deleted</span>';
     }
     btn += ' <a href="#" class="link-info" onclick="Stock.OpenHistory(this); return false;" data-id="' + params.data.id + '" title="Stock history"><i class="bi bi-clock-history fs-6"></i></a>';
+    btn += ' <a href="#" class="link-light" onclick="Changelog.Open(this); return false;" data-id="' + params.data.id + '" title="Changelog"><i class="bi bi-journal-text fs-6"></i></a>';
     this.eGui.innerHTML = btn;
 }
 
@@ -1003,3 +1004,66 @@ jQuery(document).ready(function () {
     Common.ApplyAGGrid();
     Common.GetDefaultFilters();
 });
+
+// Changelog dialog (Views/Product/_StockModals.cshtml): one row per save, every change as "field: old ⇒ new"
+class Changelog {
+    static entries = [];
+    static KIND_BADGE = { Created: 'bg-success', Updated: 'bg-primary', Deleted: 'bg-danger', Restored: 'bg-info text-dark', Stock: 'bg-warning text-dark' };
+
+    static async Open(mthis) {
+        const id = $(mthis).data('id');
+        const row = productGridAPI.getRowNode(String(id)) || productGridAPI.getRowNode(id);
+        $('#ChangelogProductName').text(row ? row.data.name : '#' + id);
+        $('#ChangelogTable tbody').empty().append($('<tr>').append($('<td colspan="4" class="text-center text-white-50">').text('Loading…')));
+        $('#ChangelogEmpty').addClass('d-none');
+        $('#ChangelogSince').text('');
+        $('#ChangelogAll').prop('checked', true);
+        $('#ChangelogModal').modal('show');
+        try {
+            const response = await fetch(baseUrl + 'api/product/' + encodeURIComponent(id) + '/changelog', { headers: { 'Accept': 'application/json' } });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const data = await response.json();
+            Changelog.entries = data.entries || [];
+            if (data.auditSince) {
+                $('#ChangelogSince').text('Product detail changes are recorded since ' + moment.utc(data.auditSince).local().format('DD-MMM-YYYY') + '; stock changes include older history.');
+            }
+            Changelog.Render();
+        } catch (e) {
+            console.log('err:', e);
+            $('#ChangelogTable tbody').empty();
+            toastr.error('Could not load the changelog', '', { positionClass: 'toast-top-center' });
+        }
+    }
+
+    static Render() {
+        const filter = $('input[name="ChangelogFilter"]:checked').val();
+        const body = $('#ChangelogTable tbody').empty();
+        const rows = Changelog.entries.filter(e => {
+            const hasStock = e.changes.some(c => c.field === 'Stock');
+            const hasDetails = e.changes.some(c => c.field !== 'Stock') || e.kind === 'Created' || e.kind === 'Deleted';
+            return filter === 'stock' ? hasStock : filter === 'details' ? hasDetails : true;
+        });
+        $('#ChangelogEmpty').toggleClass('d-none', rows.length > 0);
+        rows.forEach(e => {
+            const changes = $('<td>');
+            if (e.note) changes.append($('<div class="small text-white-50 mb-1">').text(e.note));
+            if (e.changes.length === 0) changes.append($('<span class="chg-empty">').text(e.kind === 'Deleted' ? 'Product deleted' : 'No field details'));
+            e.changes.forEach(c => {
+                const line = $('<div>').append($('<span class="chg-field">').text(c.field + ': '));
+                // A created product has only new values: show them without an arrow
+                if (e.kind !== 'Created' || c.field === 'Stock') {
+                    line.append(c.old == null || c.old === '' ? $('<span class="chg-empty">').text('(empty)') : $('<span class="chg-old">').text(c.old));
+                    line.append($('<span class="chg-arrow">').text('⇒'));
+                }
+                line.append(c.new == null || c.new === '' ? $('<span class="chg-empty">').text('(empty)') : $('<span class="chg-new">').text(c.new));
+                changes.append(line);
+            });
+            body.append($('<tr>')
+                .append($('<td class="text-nowrap">').text(e.timestamp ? moment.utc(e.timestamp).local().format('DD-MMM-YYYY hh:mm:ss A') : '—'))
+                .append($('<td>').text(e.user || '—'))
+                .append($('<td>').append($('<span>').addClass('badge ' + (Changelog.KIND_BADGE[e.kind] || 'bg-secondary')).text(e.kind)))
+                .append(changes));
+        });
+    }
+}
+$(document).on('change', 'input[name="ChangelogFilter"]', () => Changelog.Render());

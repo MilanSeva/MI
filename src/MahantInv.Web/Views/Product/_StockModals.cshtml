@@ -88,3 +88,51 @@
         </div>
     </div>
 }
+
+@* Changelog: field edits, storage/category changes and stock movements, one row per save *@
+<style>
+    #ChangelogTable td { vertical-align: top; }
+    #ChangelogTable .chg-field { color: var(--bs-secondary-color); }
+    #ChangelogTable .chg-old { color: #f1a3a3; text-decoration: line-through; text-decoration-color: rgba(241, 163, 163, .5); }
+    #ChangelogTable .chg-new { color: #9fe0a6; }
+    #ChangelogTable .chg-arrow { color: var(--bs-secondary-color); margin: 0 .35rem; }
+    #ChangelogTable .chg-empty { color: var(--bs-secondary-color); font-style: italic; }
+</style>
+<div id="ChangelogModal" class="modal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Changelog — <span id="ChangelogProductName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Show">
+                        <input type="radio" class="btn-check" name="ChangelogFilter" id="ChangelogAll" value="all" checked>
+                        <label class="btn btn-outline-secondary" for="ChangelogAll">All</label>
+                        <input type="radio" class="btn-check" name="ChangelogFilter" id="ChangelogDetails" value="details">
+                        <label class="btn btn-outline-secondary" for="ChangelogDetails">Product details</label>
+                        <input type="radio" class="btn-check" name="ChangelogFilter" id="ChangelogStock" value="stock">
+                        <label class="btn btn-outline-secondary" for="ChangelogStock">Stock</label>
+                    </div>
+                    <span class="small text-white-50 ms-auto" id="ChangelogSince"></span>
+                </div>
+                <table class="table table-sm table-dark table-hover mb-0" id="ChangelogTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 170px">Date &amp; time</th>
+                            <th style="width: 130px">Modified by</th>
+                            <th style="width: 100px">Type</th>
+                            <th>Changes (old ⇒ new)</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <div id="ChangelogEmpty" class="text-center text-white-50 py-4 d-none">No changes recorded for this product.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>

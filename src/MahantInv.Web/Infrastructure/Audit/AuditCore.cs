@@ -58,7 +58,7 @@ namespace MahantInv.Web.Infrastructure.Audit
         public string EntityType { get; init; }
         public string EntityId { get; set; }
         public string Summary { get; set; }
-        public IReadOnlyList<AuditChange> Changes { get; init; }
+        public IReadOnlyList<AuditChange> Changes { get; set; }
         public string IpAddress { get; init; }
         public string CorrelationId { get; init; }
     }

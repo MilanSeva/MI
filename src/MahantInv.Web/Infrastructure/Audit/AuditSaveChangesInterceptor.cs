@@ -177,7 +177,19 @@ namespace MahantInv.Web.Infrastructure.Audit
             {
                 foreach (var item in pending)
                 {
-                    if (item.IsAdded) item.Entry.EntityId = KeyOf(item.Source);
+                    if (item.IsAdded)
+                    {
+                        item.Entry.EntityId = KeyOf(item.Source);
+                        // Keys and foreign keys of rows added in this save were temporary when captured
+                        // (e.g. a product linked to a storage created in the same save): use the saved values
+                        item.Entry.Changes = item.Entry.Changes?.Select(c =>
+                        {
+                            var property = item.Source.Metadata.FindProperty(c.Field);
+                            return property != null && (property.IsKey() || property.IsForeignKey())
+                                ? c with { New = Format(item.Source.Property(c.Field).CurrentValue) }
+                                : c;
+                        }).ToList();
+                    }
                     item.Entry.Summary = Summarize(item.Entry, item.Source);
                 }
                 await AuditWriter.WriteAsync(context, pending.Select(p => p.Entry).ToList(), cancellationToken);

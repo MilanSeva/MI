@@ -85,6 +85,28 @@ namespace MahantInv.Web.Api
             return Ok(new { success = true, product.Id, product.CurrentStock, product.UnitTypeCode, product.ReorderLevel });
         }
 
+        /// <summary>
+        /// Changelog of one product, newest first: field edits, storage/category changes and stock movements,
+        /// with what was saved together in one row.
+        /// </summary>
+        [HasPermission(Permissions.Product.View)]
+        [HttpGet("product/{productId:int}/changelog")]
+        public async Task<IActionResult> ProductChangelog(int productId, [FromServices] IProductChangelogService changelog)
+        {
+            var product = await _context.Products.AsNoTracking().Where(p => p.Id == productId)
+                .Select(p => new { p.Id, p.Name, p.GujaratiName }).FirstOrDefaultAsync();
+            if (product == null) return NotFound(new { success = false, errors = new[] { "Product not found" } });
+            var entries = await changelog.GetAsync(productId);
+            return Ok(new
+            {
+                success = true,
+                product,
+                // History of field changes starts when the audit log was introduced; stock history goes further back
+                auditSince = await _context.AuditLogs.MinAsync(a => (DateTime?)a.Timestamp) is DateTime since ? DateTime.SpecifyKind(since, DateTimeKind.Utc) : (DateTime?)null,
+                entries = entries.Select(e => new { e.Timestamp, e.User, e.Kind, e.Note, e.Changes })
+            });
+        }
+
         [HasPermission(Permissions.Product.View)]
         [HttpGet("products")]
         public async Task<object> GetAllProducats()
