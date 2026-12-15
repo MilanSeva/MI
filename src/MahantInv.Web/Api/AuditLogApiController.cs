@@ -6,6 +6,7 @@ using MahantInv.Web.Infrastructure.Utility;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -42,6 +43,25 @@ namespace MahantInv.Web.Api
         }
 
         private static DateTime AsUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
+
+        public const string UserEntityType = "User";
+
+        /// <summary>
+        /// Current usernames of the users that entries point at (sign-ins and Admin actions store the user id),
+        /// so the log shows "User: alice" instead of an id. A deleted user keeps showing their id.
+        /// </summary>
+        private async Task<Dictionary<string, string>> UserNamesAsync(IEnumerable<(string EntityType, string EntityId)> entries)
+        {
+            var ids = entries.Where(e => e.EntityType == UserEntityType && !string.IsNullOrEmpty(e.EntityId))
+                .Select(e => e.EntityId).Distinct().ToList();
+            if (ids.Count == 0) return new();
+            return await _context.Users.AsNoTracking()
+                .Where(u => ids.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.UserName);
+        }
+
+        private static string EntityName(Dictionary<string, string> userNames, string entityType, string entityId) =>
+            entityType == UserEntityType && entityId != null && userNames.TryGetValue(entityId, out var name) ? name : null;
 
         private static string LikePattern(string text) =>
             "%" + text.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
@@ -83,6 +103,7 @@ namespace MahantInv.Web.Api
                     a.Summary, a.IpAddress, HasChanges = a.Changes != null
                 })
                 .ToListAsync();
+            var userNames = await UserNamesAsync(rows.Select(a => (a.EntityType, a.EntityId)));
 
             return Ok(new
             {
@@ -97,6 +118,7 @@ namespace MahantInv.Web.Api
                     a.EntityType,
                     EntityLabel = AuditSaveChangesInterceptor.FriendlyName(a.EntityType),
                     a.EntityId,
+                    EntityName = EntityName(userNames, a.EntityType, a.EntityId),
                     a.Summary,
                     a.IpAddress,
                     a.HasChanges
@@ -119,6 +141,7 @@ namespace MahantInv.Web.Api
                     .Take(50)
                     .Select(a => new { a.Id, a.Action, a.Summary })
                     .ToListAsync();
+            var userNames = await UserNamesAsync(new[] { (log.EntityType, log.EntityId) });
 
             return Ok(new
             {
@@ -131,6 +154,7 @@ namespace MahantInv.Web.Api
                 log.EntityType,
                 EntityLabel = AuditSaveChangesInterceptor.FriendlyName(log.EntityType),
                 log.EntityId,
+                EntityName = EntityName(userNames, log.EntityType, log.EntityId),
                 log.Summary,
                 log.IpAddress,
                 Changes = AuditWriter.ParseChanges(log.Changes),

@@ -161,6 +161,13 @@ public sealed class UserManagementTests : IAsyncLifetime
         Assert.Contains(new AuditChange(P.Product.View, "Granted", null), permissionChanges);
         Assert.Equal("Changed permissions of clerk: 1 granted, 1 removed", logs[0].Summary);
         Assert.Equal(new AuditChange("Status", "Active", "Inactive"), Assert.Single(AuditWriter.ParseChanges(logs[1].Changes)));
+
+        // The log shows the username of the user an entry is about, not their id
+        var page = System.Text.Json.JsonSerializer.SerializeToElement(Assert.IsType<OkObjectResult>(
+            await new AuditLogApiController(_context, null!).Search(new AuditLogApiController.AuditLogQuery())).Value);
+        Assert.All(page.GetProperty("items").EnumerateArray(), i => Assert.Equal("clerk", i.GetProperty("EntityName").GetString()));
+        var detail = System.Text.Json.JsonSerializer.SerializeToElement(Assert.IsType<OkObjectResult>(await new AuditLogApiController(_context, null!).Get(logs[0].Id)).Value);
+        Assert.Equal("clerk", detail.GetProperty("EntityName").GetString());
     }
 
     [Fact]

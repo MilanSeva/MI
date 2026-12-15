@@ -15,6 +15,13 @@ const AUDIT_ACTION_BADGE = {
     SignInFailed: 'bg-warning text-dark', SignInBlocked: 'bg-danger'
 };
 
+// "User: alice" for entries about a user, "Product #12" for other records
+function recordLabel(d) {
+    if (!d || !d.entityLabel) return "";
+    if (d.entityName) return d.entityLabel + ": " + d.entityName;
+    return d.entityLabel + (d.entityId ? " #" + d.entityId : "");
+}
+
 function formatLocal(isoUtc) {
     return isoUtc ? moment.utc(isoUtc).local().format('DD-MMM-YYYY hh:mm:ss A') : '';
 }
@@ -51,7 +58,7 @@ const auditGridOptions = {
         { headerName: 'User', field: 'userName', minWidth: 110, maxWidth: 170 },
         { headerName: 'Type', field: 'category', valueFormatter: p => AUDIT_CATEGORY_LABELS[p.value] || p.value || '', minWidth: 100, maxWidth: 150 },
         { headerName: 'Action', field: 'action', cellRenderer: 'actionBadgeRenderer', minWidth: 120, maxWidth: 160 },
-        { headerName: 'Record', field: 'entityLabel', valueGetter: p => p.data && p.data.entityLabel ? p.data.entityLabel + (p.data.entityId ? ' #' + p.data.entityId : '') : '', minWidth: 120, maxWidth: 200 },
+        { headerName: 'Record', field: 'entityLabel', valueGetter: p => recordLabel(p.data), tooltipValueGetter: p => p.data && p.data.entityName ? 'Id: ' + p.data.entityId : null, minWidth: 120, maxWidth: 200 },
         { headerName: 'Summary', field: 'summary', flex: 2, minWidth: 250, tooltipField: 'summary' },
         { headerName: 'IP', field: 'ipAddress', minWidth: 100, maxWidth: 140 },
         { headerName: '', field: 'id', cellRenderer: 'detailLinkRenderer', width: 50, maxWidth: 50, pinned: 'right' }
@@ -142,7 +149,7 @@ class AuditLog {
             $('#AuditDetailWhen').text(formatLocal(d.timestamp));
             $('#AuditDetailWho').text(d.userName || '—');
             $('#AuditDetailWhat').text((AUDIT_CATEGORY_LABELS[d.category] || d.category) + ' · ' + (AUDIT_ACTION_LABELS[d.action] || d.action));
-            $('#AuditDetailRecord').text(d.entityLabel ? d.entityLabel + (d.entityId ? ' #' + d.entityId : '') : '—');
+            $('#AuditDetailRecord').text(recordLabel(d) || '—');
             $('#AuditDetailIp').text(d.ipAddress || '—');
 
             const body = $('#AuditChanges tbody').empty();
@@ -177,7 +184,7 @@ class AuditLog {
         AuditLog.entityId = d.entityId;
         $('#AuditTotal').text('');
         auditGridAPI.setGridOption('datasource', AuditLog.Datasource());
-        toastr.info('Showing the full history of ' + d.entityLabel + ' #' + d.entityId + '. Apply or reset to go back.', '', { positionClass: 'toast-top-center' });
+        toastr.info('Showing the full history of ' + recordLabel(d) + '. Apply or reset to go back.', '', { positionClass: 'toast-top-center' });
     }
 
     static init() {
