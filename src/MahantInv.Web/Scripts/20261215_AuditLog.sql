@@ -28,7 +28,6 @@
 
 PRAGMA foreign_keys = ON;
 
-BEGIN TRANSACTION;
 
 -- -----------------------------------------------------------------------------
 -- Table: AuditLogs
@@ -68,4 +67,3 @@ INSERT OR IGNORE INTO "Permissions" ("Code", "Module", "Action", "Description", 
 INSERT OR IGNORE INTO "RolePermissions" ("RoleId", "PermissionCode")
 SELECT r."Id", 'AuditLog.View' FROM "AspNetRoles" r WHERE r."NormalizedName" = 'ADMIN';
 
-COMMIT;

@@ -25,7 +25,6 @@
 
 PRAGMA foreign_keys = ON;
 
-BEGIN TRANSACTION;
 
 -- -----------------------------------------------------------------------------
 -- Table: Permissions
@@ -136,5 +135,3 @@ JOIN "AspNetRoles" r      ON r."Id" = ur."RoleId"
 JOIN "RolePermissions" rp ON rp."RoleId" = ur."RoleId"
 WHERE r."NormalizedName" <> 'ADMIN'
   AND NOT EXISTS (SELECT 1 FROM "UserPermissions" up WHERE up."UserId" = ur."UserId");
-
-COMMIT;
