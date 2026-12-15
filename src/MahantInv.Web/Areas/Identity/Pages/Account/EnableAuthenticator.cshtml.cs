@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.Threading.Tasks;
 using static MahantInv.Web.Infrastructure.Utility.Meta;
 
+using MahantInv.Web.Infrastructure.Audit;
+
 namespace MahantInv.Web.Areas.Identity.Pages.Account
 {
     /// <summary>
@@ -26,10 +28,13 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
         [BindProperty(SupportsGet = true)]
         public bool RememberMe { get; set; }
 
-        public EnableAuthenticatorModel(UserManager<MIIdentityUser> userManager, MfaService mfaService)
+        private readonly IAuditService _audit;
+
+        public EnableAuthenticatorModel(UserManager<MIIdentityUser> userManager, MfaService mfaService, IAuditService audit)
         {
             _userManager = userManager;
             _mfaService = mfaService;
+            _audit = audit;
         }
 
         public async Task<IActionResult> OnGetAsync()
@@ -64,6 +69,12 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
             var result = await _mfaService.VerifyCodeAsync(user, Code);
             if (result != MfaCodeResult.Valid)
             {
+                await _audit.LogAsync(AuditCategories.Security,
+                    result == MfaCodeResult.LockedOut ? AuditActions.SignInBlocked : AuditActions.SignInFailed,
+                    result == MfaCodeResult.LockedOut
+                        ? "Authenticator set-up blocked: too many wrong codes, account locked out"
+                        : "Authenticator set-up failed: wrong code",
+                    "User", user.Id, actor: new AuditActor(user.Id, user.UserName));
                 ModelState.AddModelError("Code", result == MfaCodeResult.LockedOut
                     ? "Too many failed attempts. Your account is locked for 15 minutes."
                     : "Invalid code.");
@@ -75,6 +86,9 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
             user.TwoFactorEnabled = true;
             await _userManager.UpdateAsync(user);
             await _mfaService.CompleteAsync(user, RememberMe);
+            var actor = new AuditActor(user.Id, user.UserName);
+            await _audit.LogAsync(AuditCategories.Security, AuditActions.MfaEnabled, "Set up the authenticator app", "User", user.Id, actor: actor);
+            await _audit.LogAsync(AuditCategories.Security, AuditActions.SignedIn, "Signed in (password + authenticator code)", "User", user.Id, actor: actor);
 
             return RedirectToPage("/Index");
         }

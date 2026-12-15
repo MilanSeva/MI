@@ -24,8 +24,39 @@ namespace MahantInv.Web.Infrastructure.Data
             await AddIndexIfTableExistsAsync(context, "Orders", "IX_Orders_StatusId_ReceivedDate", "\"StatusId\", \"ReceivedDate\"");
             await AddIndexIfTableExistsAsync(context, "ProductInventoryHistory", "IX_ProductInventoryHistory_ProductId", "\"ProductId\"");
 
+            // Scripts/20261215_AuditLog.sql (table only; PermissionSeeder adds the AuditLog.View permission)
+            await CreateAuditLogTableAsync(context);
+
             // Scripts/20261215_UserPermissions.sql (tables only; PermissionSeeder inserts the data)
             return await CreatePermissionTablesAsync(context);
+        }
+
+        private static async Task CreateAuditLogTableAsync(MIDbContext context)
+        {
+            if (await TableExistsAsync(context, "AuditLogs")) return;
+
+            var connection = context.Database.GetDbConnection();
+            using var create = connection.CreateCommand();
+            create.CommandText = @"
+CREATE TABLE IF NOT EXISTS ""AuditLogs"" (
+    ""Id""            INTEGER NOT NULL CONSTRAINT ""PK_AuditLogs"" PRIMARY KEY AUTOINCREMENT,
+    ""Timestamp""     TEXT    NOT NULL,
+    ""UserId""        TEXT    NULL,
+    ""UserName""      TEXT    NULL,
+    ""Category""      TEXT    NOT NULL,
+    ""Action""        TEXT    NOT NULL,
+    ""EntityType""    TEXT    NULL,
+    ""EntityId""      TEXT    NULL,
+    ""Summary""       TEXT    NOT NULL,
+    ""Changes""       TEXT    NULL,
+    ""IpAddress""     TEXT    NULL,
+    ""CorrelationId"" TEXT    NULL
+);
+CREATE INDEX IF NOT EXISTS ""IX_AuditLogs_Timestamp"" ON ""AuditLogs"" (""Timestamp"");
+CREATE INDEX IF NOT EXISTS ""IX_AuditLogs_EntityType_EntityId"" ON ""AuditLogs"" (""EntityType"", ""EntityId"");
+CREATE INDEX IF NOT EXISTS ""IX_AuditLogs_UserName"" ON ""AuditLogs"" (""UserName"");
+CREATE INDEX IF NOT EXISTS ""IX_AuditLogs_CorrelationId"" ON ""AuditLogs"" (""CorrelationId"");";
+            await create.ExecuteNonQueryAsync();
         }
 
         private static async Task<bool> CreatePermissionTablesAsync(MIDbContext context)

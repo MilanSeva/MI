@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using MahantInv.Web.Infrastructure.Audit;
 using MahantInv.Web.Infrastructure.Data;
 using MahantInv.Web.Infrastructure.Dtos.User;
 using MahantInv.Web.Infrastructure.Entities;
@@ -32,14 +33,16 @@ namespace MahantInv.Web.Api
         private readonly UserManager<MIIdentityUser> _userManager;
         private readonly IUserAccessService _accessService;
         private readonly ILogger<UsersApiController> _logger;
+        private readonly IAuditService _audit;
 
         public UsersApiController(UserManager<MIIdentityUser> userManager, IMapper mapper, MIDbContext context,
-            IUserAccessService accessService, ILogger<UsersApiController> logger) : base(mapper)
+            IUserAccessService accessService, ILogger<UsersApiController> logger, IAuditService audit) : base(mapper)
         {
             _context = context;
             _userManager = userManager;
             _accessService = accessService;
             _logger = logger;
+            _audit = audit;
         }
 
         private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -70,17 +73,28 @@ namespace MahantInv.Web.Api
                 && !a.UserName.Equals(HiddenUserName, StringComparison.OrdinalIgnoreCase));
         }
 
-        private async Task ReplacePermissionsAsync(string userId, IEnumerable<string> codes)
+        /// <returns>The audit lines for what was granted and taken away.</returns>
+        private async Task<List<AuditChange>> ReplacePermissionsAsync(string userId, IEnumerable<string> codes)
         {
             var wanted = codes.Where(PermissionCatalog.AllCodes.Contains).ToHashSet();
             var current = await _context.UserPermissions.Where(up => up.UserId == userId).ToListAsync();
-            _context.UserPermissions.RemoveRange(current.Where(up => !wanted.Contains(up.PermissionCode)));
-            foreach (var code in wanted.Where(c => !current.Any(up => up.PermissionCode == c)))
+            var removed = current.Where(up => !wanted.Contains(up.PermissionCode)).ToList();
+            var added = wanted.Where(c => !current.Any(up => up.PermissionCode == c)).OrderBy(c => c).ToList();
+            _context.UserPermissions.RemoveRange(removed);
+            foreach (var code in added)
             {
                 _context.UserPermissions.Add(new UserPermission { UserId = userId, PermissionCode = code });
             }
             await _context.SaveChangesAsync();
+
+            var changes = added.Select(c => new AuditChange(c, null, "Granted")).ToList();
+            changes.AddRange(removed.Select(r => r.PermissionCode).OrderBy(c => c).Select(c => new AuditChange(c, "Granted", null)));
+            return changes;
         }
+
+        /// <summary>An Admin action on a user, for the audit log.</summary>
+        private Task AuditUserAsync(string action, string summary, MIIdentityUser user, IReadOnlyList<AuditChange> changes = null) =>
+            _audit.LogAsync(AuditCategories.UserManagement, action, summary, "User", user.Id, changes);
 
         private async Task<string[]> RoleDefaultsAsync(string roleName)
         {
@@ -186,11 +200,18 @@ namespace MahantInv.Web.Api
                 return Fail(userResult.Errors.Select(e => e.Description).ToArray());
             }
             await _userManager.AddToRoleAsync(user, request.Role);
+            var changes = new List<AuditChange>
+            {
+                new("UserName", null, user.UserName),
+                new("Email", null, user.Email),
+                new("Role", null, request.Role),
+            };
             if (request.Role != Roles.Admin)
             {
-                await ReplacePermissionsAsync(user.Id, await RoleDefaultsAsync(request.Role));
+                changes.AddRange(await ReplacePermissionsAsync(user.Id, await RoleDefaultsAsync(request.Role)));
             }
             _logger.LogInformation("Admin {Admin} created user {User} with role {Role}", User.Identity?.Name, user.UserName, request.Role);
+            await AuditUserAsync(AuditActions.UserCreated, $"Created user {user.UserName} ({request.Role})", user, changes);
             return Ok(new { success = true, id = user.Id });
         }
 
@@ -212,6 +233,7 @@ namespace MahantInv.Web.Api
             await _userManager.SetLockoutEndDateAsync(user, null);
             await _userManager.ResetAccessFailedCountAsync(user);
             _logger.LogInformation("Admin {Admin} changed the password of {User}", User.Identity?.Name, user.UserName);
+            await AuditUserAsync(AuditActions.PasswordReset, $"Set a new password for {user.UserName}", user);
             return Ok(new { success = true });
         }
 
@@ -229,6 +251,7 @@ namespace MahantInv.Web.Api
             // This also changes the security stamp, which signs the user out everywhere within 15 minutes.
             await _userManager.ResetAuthenticatorKeyAsync(user);
             _logger.LogInformation("Admin {Admin} reset MFA of {User}", User.Identity?.Name, user.UserName);
+            await AuditUserAsync(AuditActions.MfaReset, $"Reset MFA of {user.UserName}", user);
             return Ok(new { success = true });
         }
 
@@ -243,6 +266,7 @@ namespace MahantInv.Web.Api
                 if (user.Id == CurrentUserId) return Fail("You cannot deactivate your own account.");
                 if (await IsLastActiveAdminAsync(user)) return Fail("This is the last active Admin and must stay active.");
             }
+            bool wasActive = user.IsActive;
             user.IsActive = request.IsActive;
             await _userManager.UpdateAsync(user);
             if (!request.IsActive)
@@ -252,6 +276,9 @@ namespace MahantInv.Web.Api
             }
             _accessService.Invalidate(user.Id);
             _logger.LogInformation("Admin {Admin} set {User} {Status}", User.Identity?.Name, user.UserName, request.IsActive ? "active" : "inactive");
+            await AuditUserAsync(AuditActions.StatusChanged,
+                $"{(request.IsActive ? "Activated" : "Deactivated")} {user.UserName}", user,
+                new[] { new AuditChange("Status", wasActive ? "Active" : "Inactive", request.IsActive ? "Active" : "Inactive") });
             return Ok(new { success = true });
         }
 
@@ -276,15 +303,18 @@ namespace MahantInv.Web.Api
                 var added = await _userManager.AddToRoleAsync(user, request.Role);
                 if (!added.Succeeded) return Fail(added.Errors.Select(e => e.Description).ToArray());
             }
+            var changes = new List<AuditChange> { new("Role", string.Join(", ", currentRoles), request.Role) };
             if (request.Role == Roles.Admin)
             {
                 // Admins hold every permission implicitly; stored rows would only go stale
-                await ReplacePermissionsAsync(user.Id, Array.Empty<string>());
+                changes.AddRange(await ReplacePermissionsAsync(user.Id, Array.Empty<string>()));
             }
             else if (request.ApplyRoleDefaults || losesAdmin)
             {
-                await ReplacePermissionsAsync(user.Id, await RoleDefaultsAsync(request.Role));
+                changes.AddRange(await ReplacePermissionsAsync(user.Id, await RoleDefaultsAsync(request.Role)));
             }
+            // Inside the transaction: the audit row commits with the change
+            await AuditUserAsync(AuditActions.RoleChanged, $"Changed role of {user.UserName} to {request.Role}", user, changes);
             await transaction.CommitAsync();
 
             _accessService.Invalidate(user.Id);
@@ -304,9 +334,15 @@ namespace MahantInv.Web.Api
             var unknown = (request.Permissions ?? new()).Where(p => !PermissionCatalog.AllCodes.Contains(p)).ToArray();
             if (unknown.Length > 0) return Fail("Unknown permission: " + string.Join(", ", unknown));
 
-            await ReplacePermissionsAsync(user.Id, request.Permissions ?? new());
+            var changes = await ReplacePermissionsAsync(user.Id, request.Permissions ?? new());
             _accessService.Invalidate(user.Id);
             _logger.LogInformation("Admin {Admin} updated permissions of {User}: {Permissions}", User.Identity?.Name, user.UserName, string.Join(",", request.Permissions ?? new()));
+            if (changes.Count > 0)
+            {
+                int granted = changes.Count(c => c.New != null);
+                await AuditUserAsync(AuditActions.PermissionsChanged,
+                    $"Changed permissions of {user.UserName}: {granted} granted, {changes.Count - granted} removed", user, changes);
+            }
             return Ok(new { success = true });
         }
     }

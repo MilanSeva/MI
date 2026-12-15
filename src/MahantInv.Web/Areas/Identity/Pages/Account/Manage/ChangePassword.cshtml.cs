@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Threading.Tasks;
+using MahantInv.Web.Infrastructure.Audit;
 using MahantInv.Web.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -19,12 +20,16 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account.Manage
         public ChangePasswordModel(
             UserManager<MIIdentityUser> userManager,
             SignInManager<MIIdentityUser> signInManager,
-            ILogger<ChangePasswordModel> logger)
+            ILogger<ChangePasswordModel> logger,
+            IAuditService audit)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _logger = logger;
+            _audit = audit;
         }
+
+        private readonly IAuditService _audit;
 
         [BindProperty]
         public InputModel Input { get; set; }
@@ -93,6 +98,7 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account.Manage
 
             await _signInManager.RefreshSignInAsync(user);
             _logger.LogInformation("User changed their password successfully.");
+            await _audit.LogAsync(AuditCategories.Security, AuditActions.PasswordChanged, "Changed own password", "User", user.Id);
             StatusMessage = "Your password has been changed.";
 
             return RedirectToPage();

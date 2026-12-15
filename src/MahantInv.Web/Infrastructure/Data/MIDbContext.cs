@@ -63,6 +63,8 @@ namespace MahantInv.Web.Infrastructure.Data
         public virtual DbSet<Permission> Permissions { get; set; }
         public virtual DbSet<RolePermission> RolePermissions { get; set; }
         public virtual DbSet<UserPermission> UserPermissions { get; set; }
+
+        public virtual DbSet<AuditLog> AuditLogs { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -218,6 +220,14 @@ namespace MahantInv.Web.Infrastructure.Data
                 entity.HasIndex(d => d.PermissionCode);
                 entity.HasOne(d => d.User).WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
                 entity.HasOne(d => d.Permission).WithMany().HasForeignKey(d => d.PermissionCode).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<AuditLog>(entity =>
+            {
+                entity.HasIndex(d => d.Timestamp);
+                entity.HasIndex(d => new { d.EntityType, d.EntityId });
+                entity.HasIndex(d => d.UserName);
+                entity.HasIndex(d => d.CorrelationId);
             });
 
             modelBuilder.Entity<ProductExpiry>(entity =>

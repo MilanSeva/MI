@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using MahantInv.Web.Api;
+using MahantInv.Web.Infrastructure.Audit;
 using MahantInv.Web.Infrastructure.Authorization;
 using MahantInv.Web.Infrastructure.Data;
 using MahantInv.Web.Infrastructure.Dtos.User;
@@ -79,7 +80,8 @@ public sealed class UserManagementTests : IAsyncLifetime
         return user;
     }
 
-    private UsersApiController Controller(MIIdentityUser actingAs) => new(_userManager, null!, _context, _access, NullLogger<UsersApiController>.Instance)
+    private UsersApiController Controller(MIIdentityUser actingAs) => new(_userManager, null!, _context, _access, NullLogger<UsersApiController>.Instance,
+        new AuditService(_context, new FixedAuditContext(new AuditActor(actingAs.Id, actingAs.UserName)), NullLogger<AuditService>.Instance))
     {
         ControllerContext = new ControllerContext
         {
@@ -134,6 +136,31 @@ public sealed class UserManagementTests : IAsyncLifetime
         Assert.Contains(P.Product.Edit, access.Permissions);
         Assert.DoesNotContain(P.Sell.Add, access.Permissions);
         Assert.DoesNotContain(P.Sell.Edit, access.Permissions);
+    }
+
+    [Fact]
+    public async Task Admin_actions_on_users_are_audited()
+    {
+        var clerk = await CreateUserAsync("clerk", Roles.ProductView);
+        _context.UserPermissions.Add(new Infrastructure.Entities.UserPermission { UserId = clerk.Id, PermissionCode = P.Product.View });
+        await _context.SaveChangesAsync(); // the starting point, written directly so it is not audited
+        var api = Controller(_admin);
+        await api.UpdatePermissions(clerk.Id, new UpdatePermissionsDto { Permissions = new() { P.Sell.Add } });
+        await api.ChangeStatus(clerk.Id, new ChangeStatusDto { IsActive = false });
+
+        var logs = _context.AuditLogs.AsNoTracking().OrderBy(a => a.Id).ToList();
+        Assert.Equal(new[] { AuditActions.PermissionsChanged, AuditActions.StatusChanged }, logs.Select(l => l.Action));
+        Assert.All(logs, l =>
+        {
+            Assert.Equal(AuditCategories.UserManagement, l.Category);
+            Assert.Equal("boss", l.UserName);
+            Assert.Equal(clerk.Id, l.EntityId);
+        });
+        var permissionChanges = AuditWriter.ParseChanges(logs[0].Changes);
+        Assert.Contains(new AuditChange(P.Sell.Add, null, "Granted"), permissionChanges);
+        Assert.Contains(new AuditChange(P.Product.View, "Granted", null), permissionChanges);
+        Assert.Equal("Changed permissions of clerk: 1 granted, 1 removed", logs[0].Summary);
+        Assert.Equal(new AuditChange("Status", "Active", "Inactive"), Assert.Single(AuditWriter.ParseChanges(logs[1].Changes)));
     }
 
     [Fact]

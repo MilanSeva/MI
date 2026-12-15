@@ -12,6 +12,8 @@ using Microsoft.Extensions.Logging;
 using System.ComponentModel.DataAnnotations;
 using System.Threading.Tasks;
 
+using MahantInv.Web.Infrastructure.Audit;
+
 namespace MahantInv.Web.Areas.Identity.Pages.Account
 {
     [AllowAnonymous]
@@ -22,19 +24,27 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
         private readonly ILogger<LoginModel> _logger;
         private readonly GoogleCaptchaService _captchaService;
         private readonly MfaService _mfaService;
+        private readonly IAuditService _audit;
 
         private const string LockedOutMessage = "Too many failed attempts. Your account is locked for 15 minutes.";
 
         public LoginModel(SignInManager<MIIdentityUser> signInManager,
             ILogger<LoginModel> logger,
-            UserManager<MIIdentityUser> userManager, GoogleCaptchaService captchaService, MfaService mfaService)
+            UserManager<MIIdentityUser> userManager, GoogleCaptchaService captchaService, MfaService mfaService,
+            IAuditService audit)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _logger = logger;
             _captchaService = captchaService;
             _mfaService = mfaService;
+            _audit = audit;
         }
+
+        // Nobody is signed in yet on this page, so every audit row names the account being tried
+        private Task AuditAsync(string action, string summary, MIIdentityUser user) =>
+            _audit.LogAsync(AuditCategories.Security, action, summary, "User", user?.Id,
+                actor: new AuditActor(user?.Id, user?.UserName ?? AuditWriter.Truncate(Input.Email, 100)));
 
         [BindProperty]
         public InputModel Input { get; set; }
@@ -108,6 +118,7 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
                 }
                 if (identityUser == null)
                 {
+                    await AuditAsync(AuditActions.SignInFailed, "Sign-in failed: no such user", null);
                     ModelState.AddModelError(string.Empty, "Invalid login attempt.");
                     return Page();
                 }
@@ -119,19 +130,24 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
                 if (await _userManager.IsLockedOutAsync(identityUser))
                 {
                     _logger.LogWarning("Login attempt on locked-out account {User}", identityUser.UserName);
+                    await AuditAsync(AuditActions.SignInBlocked, "Sign-in blocked: account is locked out", identityUser);
                     ModelState.AddModelError(string.Empty, LockedOutMessage);
                     return Page();
                 }
                 if (!await _userManager.CheckPasswordAsync(identityUser, Input.Password))
                 {
                     await _userManager.AccessFailedAsync(identityUser);
-                    ModelState.AddModelError(string.Empty, await _userManager.IsLockedOutAsync(identityUser)
+                    bool nowLocked = await _userManager.IsLockedOutAsync(identityUser);
+                    await AuditAsync(AuditActions.SignInFailed,
+                        nowLocked ? "Sign-in failed: wrong password; account is now locked out" : "Sign-in failed: wrong password", identityUser);
+                    ModelState.AddModelError(string.Empty, nowLocked
                         ? LockedOutMessage
                         : "Invalid login attempt.");
                     return Page();
                 }
                 if (!identityUser.IsActive)
                 {
+                    await AuditAsync(AuditActions.SignInBlocked, "Sign-in blocked: account is deactivated", identityUser);
                     ModelState.AddModelError(string.Empty, "Account Deactivated. Please contact Admin.");
                     return Page();
                 }
@@ -141,6 +157,7 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
                     await _userManager.ResetAccessFailedCountAsync(identityUser);
                     await _signInManager.SignInAsync(identityUser, Input.RememberMe);
                     _logger.LogInformation("MFA-exempt user {User} signed in with password only", identityUser.UserName);
+                    await AuditAsync(AuditActions.SignedIn, "Signed in (password only, MFA-exempt account)", identityUser);
                     return RedirectToPage("/Index");
                 }
                 // MFA is mandatory for everyone else: remember the password step in Identity's

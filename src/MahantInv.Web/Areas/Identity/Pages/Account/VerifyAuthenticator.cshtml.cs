@@ -1,3 +1,4 @@
+using MahantInv.Web.Infrastructure.Audit;
 using MahantInv.Web.Infrastructure.Identity;
 using MahantInv.Web.Service;
 using Microsoft.AspNetCore.Authorization;
@@ -21,11 +22,17 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
         [BindProperty(SupportsGet = true)]
         public bool RememberMe { get; set; }
 
-        public VerifyAuthenticatorModel(UserManager<MIIdentityUser> userManager, MfaService mfaService)
+        private readonly IAuditService _audit;
+
+        public VerifyAuthenticatorModel(UserManager<MIIdentityUser> userManager, MfaService mfaService, IAuditService audit)
         {
             _userManager = userManager;
             _mfaService = mfaService;
+            _audit = audit;
         }
+
+        private Task AuditAsync(string action, string summary, MIIdentityUser user) =>
+            _audit.LogAsync(AuditCategories.Security, action, summary, "User", user.Id, actor: new AuditActor(user.Id, user.UserName));
 
         public async Task<IActionResult> OnGetAsync()
         {
@@ -57,14 +64,17 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
             switch (await _mfaService.VerifyCodeAsync(user, Code))
             {
                 case MfaCodeResult.LockedOut:
+                    await AuditAsync(AuditActions.SignInBlocked, "Sign-in blocked: too many wrong authenticator codes, account locked out", user);
                     ModelState.AddModelError("Code", "Too many failed attempts. Your account is locked for 15 minutes.");
                     return Page();
                 case MfaCodeResult.Invalid:
+                    await AuditAsync(AuditActions.SignInFailed, "Sign-in failed: wrong authenticator code", user);
                     ModelState.AddModelError("Code", "Invalid code.");
                     return Page();
             }
 
             await _mfaService.CompleteAsync(user, RememberMe);
+            await AuditAsync(AuditActions.SignedIn, "Signed in (password + authenticator code)", user);
 
             return RedirectToPage("/Index");
         }

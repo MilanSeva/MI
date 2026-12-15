@@ -54,6 +54,12 @@
             <a class="nav-link text-white" href="/StockReport/Index">Reports</a>
         </li>
     }
+    @if (User.HasPermission(Permissions.AuditLog.View))
+    {
+        <li class="nav-item">
+            <a class="nav-link text-white" href="/AuditLog/Index">Audit Log</a>
+        </li>
+    }
     @if (User.IsInRole(Roles.Admin))
     {
         <li class="nav-item">

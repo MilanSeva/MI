@@ -66,6 +66,10 @@ namespace MahantInv.Web.Infrastructure.Utility
         {
             public const string View = "Reports.View";
         }
+        public static class AuditLog
+        {
+            public const string View = "AuditLog.View";
+        }
 
         public record Definition(string Code, string Module, string Action, string Description, int SortOrder);
 
@@ -102,6 +106,8 @@ namespace MahantInv.Web.Infrastructure.Utility
             new(UnitType.Delete,  "UnitType",  Actions.Delete, "Delete unit types", 72),
 
             new(Reports.View,     "Reports",   Actions.View,   "See stock and usage reports", 80),
+
+            new(AuditLog.View,    "AuditLog",  Actions.View,   "See the audit log: who changed what, sign-ins and user management", 90),
         };
 
         public static readonly IReadOnlySet<string> AllCodes = All.Select(p => p.Code).ToHashSet();
@@ -113,7 +119,8 @@ namespace MahantInv.Web.Infrastructure.Utility
         public static readonly IReadOnlyDictionary<string, string[]> RoleDefaults = new Dictionary<string, string[]>
         {
             [Meta.Roles.Admin] = All.Select(p => p.Code).ToArray(),
-            [Meta.Roles.User] = All.Select(p => p.Code).ToArray(),
+            // The audit log is for Admins and the users an Admin picks, so it is not a role default
+            [Meta.Roles.User] = All.Select(p => p.Code).Where(c => c != AuditLog.View).ToArray(),
             [Meta.Roles.ProductView] = new[] { Product.View },
             [Meta.Roles.SellView] = new[] { Sell.Add },
         };
@@ -130,6 +137,7 @@ namespace MahantInv.Web.Infrastructure.Utility
             (Storage.View, "/Storage/Index"),
             (UnitType.View, "/UnitType/Index"),
             (Reports.View, "/StockReport/Index"),
+            (AuditLog.View, "/AuditLog/Index"),
         };
     }
 }

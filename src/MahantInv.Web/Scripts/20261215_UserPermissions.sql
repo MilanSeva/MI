@@ -113,7 +113,9 @@ INSERT OR IGNORE INTO "RolePermissions" ("RoleId", "PermissionCode")
 SELECT r."Id", p."Code"
 FROM "AspNetRoles" r
 CROSS JOIN "Permissions" p
-WHERE r."NormalizedName" IN ('ADMIN', 'USER');
+WHERE r."NormalizedName" IN ('ADMIN', 'USER')
+  -- The audit log (Scripts/20261215_AuditLog.sql) is granted per user by an Admin, never by role
+  AND NOT (r."NormalizedName" = 'USER' AND p."Code" = 'AuditLog.View');
 
 INSERT OR IGNORE INTO "RolePermissions" ("RoleId", "PermissionCode")
 SELECT r."Id", 'Product.View' FROM "AspNetRoles" r WHERE r."NormalizedName" = 'PRODUCTVIEW';

@@ -2,6 +2,7 @@
 using Autofac.Extensions.DependencyInjection;
 using MahantInv.Web.Infrastructure;
 using MahantInv.Web.Infrastructure.Authorization;
+using MahantInv.Web.Infrastructure.Audit;
 using MahantInv.Web.Infrastructure.Data;
 using MahantInv.Web.Infrastructure.Identity;
 using MahantInv.Web.Infrastructure.Interfaces;
@@ -40,11 +41,16 @@ services.AddControllers(options =>
 });
 services.AddControllers(options => { options.Filters.Add<HttpGlobalExceptionFilter>(); });
 string connectionString = builder.Configuration.GetConnectionString("MahantInventoryDB");
+// Every save goes through the audit interceptor (Infrastructure/Audit), which records who changed what
+services.AddHttpContextAccessor();
+services.AddSingleton<IAuditContextProvider, HttpAuditContextProvider>();
+services.AddSingleton<AuditSaveChangesInterceptor>();
 services.AddDbContext<MIDbContext>(
-    options =>
+    (serviceProvider, options) =>
     {
         options.UseSqlite(connectionString, mh => mh.MigrationsHistoryTable("MigrationHistory"));
         options.EnableDetailedErrors(true);
+        options.AddInterceptors(serviceProvider.GetRequiredService<AuditSaveChangesInterceptor>());
     });
 
 services.AddControllersWithViews().AddNewtonsoftJson();
@@ -127,6 +133,9 @@ builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IDatabaseBackupService, DatabaseBackupService>();
 builder.Services.AddHostedService<DailyBackupHostedService>();
+builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.Configure<AuditLogOptions>(builder.Configuration.GetSection(AuditLogOptions.Section));
+builder.Services.AddHostedService<AuditLogCleanupService>();
 builder.Host.UseServiceProviderFactory(new AutofacServiceProviderFactory());
 //builder.Host.ConfigureContainer<ContainerBuilder>(cb => cb.Populate(builder.Services));
 // Register Autofac modules
