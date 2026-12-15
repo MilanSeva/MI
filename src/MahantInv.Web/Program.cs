@@ -1,5 +1,4 @@
-﻿using Ardalis.ListStartupServices;
-using Autofac;
+﻿using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using MahantInv.Web.Infrastructure;
 using MahantInv.Web.Infrastructure.Authorization;
@@ -90,14 +89,6 @@ services.Configure<FormOptions>(options =>
     options.MultipartBodyLengthLimit = 2 * 1024 * 1024; // 2 MB
 });
 
-// add list services for diagnostic purposes - see https://github.com/ardalis/AspNetCoreStartupServices
-services.Configure<ServiceConfig>(config =>
-{
-    config.Services = new List<ServiceDescriptor>(services);
-
-    // optional - default path to view services is /listallservices - recommended to choose your own path
-    config.Path = "/listservices";
-});
 
 
 var MyAllowSpecificOrigins = "_myAllowSpecificOrigins";
