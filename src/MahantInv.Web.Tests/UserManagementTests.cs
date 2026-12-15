@@ -171,6 +171,14 @@ public sealed class UserManagementTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Role_drop_downs_carry_the_role_name_as_their_value()
+    {
+        var options = MahantInv.Web.Controllers.HomeController.RoleOptions().ToList();
+        Assert.Equal(new[] { Roles.Admin, Roles.User, Roles.ProductView, Roles.SellView }, options.Select(o => o.Value));
+        Assert.All(options, o => Assert.Equal(o.Value, o.Text));
+    }
+
+    [Fact]
     public async Task Unknown_permissions_are_rejected()
     {
         var clerk = await CreateUserAsync("clerk", Roles.User);

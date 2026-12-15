@@ -111,7 +111,7 @@ class Common {
     static BindValuesToUserForm(user) {
         $('#UserName').val(user.UserName);
         $('#Email').val(user.Email);
-        $('#Role').val(user.Role);
+        $('#Role').val(user.Role || '');
         $('#Password').val(user.Password);
         $('#ConfirmPassword').val(user.ConfirmPassword);
     }

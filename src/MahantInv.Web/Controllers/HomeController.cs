@@ -67,10 +67,19 @@ namespace MahantInv.Web.Controllers
         {
             return View();
         }
+        /// <summary>
+        /// The role drop-downs on the Users page. Value and Text are set explicitly: a SelectList over plain
+        /// strings renders every option as value="", so the page would send an empty role.
+        /// </summary>
+        public static SelectList RoleOptions() => new(
+            new[] { Roles.Admin, Roles.User, Roles.ProductView, Roles.SellView }
+                .Select(r => new SelectListItem { Text = r, Value = r }),
+            nameof(SelectListItem.Value), nameof(SelectListItem.Text));
+
         [Authorize(Roles = Roles.Admin)]
         public IActionResult Users()
         {
-            ViewBag.Roles = new SelectList(new[] { Roles.Admin, Roles.User, Roles.ProductView, Roles.SellView });
+            ViewBag.Roles = RoleOptions();
             return View();
         }
     }
