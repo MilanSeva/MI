@@ -26,7 +26,7 @@ var productUsageGridOptions = {
     // define grid columns
     columnDefs: [
         {
-            headerName: 'Product', field: 'productName', wrapText: false, filter: 'agTextColumnFilter', headerTooltip: 'Product'
+            headerName: 'Product', field: 'productName', tooltipField: 'productName', filter: 'agTextColumnFilter', headerTooltip: 'Product'
         },
         {
             headerName: 'Quantity', field: 'quantity', filter: 'agNumberColumnFilter', headerTooltip: 'Quantity',
@@ -39,7 +39,7 @@ var productUsageGridOptions = {
             headerName: 'Usage Date', field: 'usageDateFormat', filter: 'agDateColumnFilter', headerTooltip: 'Usage Date'
         },
         {
-            headerName: 'Note', field: 'note', filter: 'agTextColumnFilter', headerTooltip: 'Note'
+            headerName: 'Note', field: 'note', tooltipField: 'note', filter: 'agTextColumnFilter', headerTooltip: 'Note'
         },
         {
             headerName: '', field: 'id', headerTooltip: 'Action', pinned: 'right', width: 80, suppressSizeToFit: true,
@@ -58,23 +58,20 @@ var productUsageGridOptions = {
         resizable: true,
         //flex: 1,
         minWidth: 50,
-        wrapText: true,
-        autoHeight: true,
+        // No wrapText/autoHeight: growing rows with paginationAutoPageSize and fit-to-width columns made the
+        // scrollbar appear and disappear in a loop (rows grow -> scrollbar -> columns refit -> rows shrink -> ...)
         floatingFilter: true,
     },
     animateRows: true,
     //rowSelection: 'single',
     pagination: true,
     paginationAutoPageSize: true,
-    animateRows: true,
     defaultColGroupDef: {
         marryChildren: true
     },
     //onCellClicked: onCellClickedEvent,
     //onSelectionChanged: onSelectionChanged,
-    getRowId: params => {
-        return params.data.id;
-    },
+    getRowId: params => String(params.data.id),
     suppressContextMenu: true,
     components: {
         actionCellRenderer: ActionCellRenderer
@@ -87,18 +84,9 @@ var productUsageGridOptions = {
         columnLimits: [
             {
                 colId: "productName",
-                minWidth: 500,
+                minWidth: 250,
             },
         ],
-    },
-    onGridReady: function (params) {
-        //productUsageAPI.autoSizeAllColumns();
-        productUsageAPI.sizeColumnsToFit(
-            gridApi.sizeColumnsToFit({
-                defaultMinWidth: 100,
-                columnLimits: [{ key: "productName" }],
-            })
-        );
     },
     overlayLoadingTemplate:
         '<span class="ag-overlay-loading-center">Please wait while your data are loading</span>',
@@ -131,7 +119,7 @@ function onCellValueChanged(event) {
                 toastr.success("Updated", '', { positionClass: 'toast-top-center' });
                 warnIfNegativeStock(data.currentStock, event.data.productName);
                 //Get the row node by id
-                let rowNode = productUsageAPI.getRowNode(id);
+                let rowNode = productUsageAPI.getRowNode(String(id));
                 productUsageAPI.flashCells({ rowNodes: [rowNode] });
             }
             else {
@@ -234,7 +222,7 @@ class Common {
     //}
 
     static init() {
-        $('#usagedata').height(Common.calcDataTableHeight(27));
+        $('#usagedata').height(Common.calcDataTableHeight(50)); // room for the stock line under the product box
         Common.ProductSearchSelect2();
     }
 
@@ -255,7 +243,7 @@ class Common {
         if (response.success) {
             toastr.success("Deleted", '', { positionClass: 'toast-top-center' });
             //Get the row node by id
-            let rowNode = productUsageAPI.getRowNode(id);
+            let rowNode = productUsageAPI.getRowNode(String(id));
             //Remove the row node from the grid
             productUsageAPI.applyTransaction({ remove: [rowNode] });
         }
@@ -310,7 +298,7 @@ class Common {
             templateSelection: function (repo) {
                 return repo.name
             }
-        });
+        }).on("change", function () { showProductStock($(this).val(), "#UsageStock"); });
     }
     static async InitSelect2() {
         //$('#ProductUsageSelect').select2({
@@ -357,7 +345,7 @@ class Common {
             toastr.success("Saved", '', { positionClass: 'toast-top-center' });
             warnIfNegativeStock(response.currentStock, response.data.productName);
             productUsageAPI.applyTransaction({ add: [response.data], addIndex: 0 });
-            let rowNode = productUsageAPI.getRowNode(response.data.id);
+            let rowNode = productUsageAPI.getRowNode(String(response.data.id));
             productUsageAPI.flashCells({ rowNodes: [rowNode] });
 
             $('#ProductUsageSelect').val('').trigger('change');

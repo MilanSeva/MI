@@ -51,7 +51,7 @@ class Common {
             templateSelection: function (repo) {
                 return repo.name
             }
-        });
+        }).on("change", function () { showProductStock($(this).val(), "#QuickSellStock"); });
     }
 
     static clearValidation() {

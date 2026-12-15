@@ -65,6 +65,26 @@ namespace MahantInv.Web.Api
             return await _context.Products.Where(p => p.Enabled).ProjectTo<ProductSearchDto>(_mapper.ConfigurationProvider).ToListAsync();
         }
 
+        /// <summary>Current stock of one product, read fresh when it is picked on Sell / Quick Sell.</summary>
+        [HasPermission(Permissions.Product.View, Permissions.Sell.View, Permissions.Sell.Add, Permissions.Purchase.View)]
+        [HttpGet("product/{productId:int}/stock")]
+        public async Task<IActionResult> ProductStock(int productId)
+        {
+            var product = await _context.Products.AsNoTracking()
+                .Where(p => p.Id == productId)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.UnitTypeCode,
+                    p.ReorderLevel,
+                    // No inventory row yet means nothing has been bought: 0 in stock
+                    CurrentStock = _context.ProductInventories.Where(i => i.ProductId == p.Id).Select(i => (double?)i.Quantity).FirstOrDefault() ?? 0
+                })
+                .FirstOrDefaultAsync();
+            if (product == null) return NotFound(new { success = false, errors = new[] { "Product not found" } });
+            return Ok(new { success = true, product.Id, product.CurrentStock, product.UnitTypeCode, product.ReorderLevel });
+        }
+
         [HasPermission(Permissions.Product.View)]
         [HttpGet("products")]
         public async Task<object> GetAllProducats()

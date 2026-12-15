@@ -85,3 +85,32 @@ function exportGridToExcel(gridApi, fileName, options) {
     XLSX.utils.book_append_sheet(book, sheet, (options.sheetName || 'Sheet1').substring(0, 31));
     XLSX.writeFile(book, fileName);
 }
+
+// Sell / Quick Sell: show the picked product's current stock under the product box.
+// Read fresh from the server on every pick, because the product list is loaded once and stock changes with each sale.
+let _productStockRequest = 0;
+async function showProductStock(productId, target) {
+    const $target = $(target);
+    const request = ++_productStockRequest;
+    $target.empty();
+    if (!productId) return;
+    $target.append($('<span class="text-white-50">').text('Checking stock…'));
+    try {
+        const response = await fetch(baseUrl + 'api/product/' + encodeURIComponent(productId) + '/stock', { headers: { 'Accept': 'application/json' } });
+        if (request !== _productStockRequest) return; // another product was picked meanwhile
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const stock = await response.json();
+        const quantity = Math.round(stock.currentStock * 100) / 100;
+        let css = 'bg-success', note = '';
+        if (quantity <= 0) { css = 'bg-danger'; note = quantity < 0 ? ' (negative: purchase entry missing)' : ' (out of stock)'; }
+        else if (stock.reorderLevel != null && quantity < stock.reorderLevel) { css = 'bg-warning text-dark'; note = ' (below reorder level ' + stock.reorderLevel + ')'; }
+        $target.empty()
+            .append($('<span class="text-white-50 me-1">').text('Current stock:'))
+            .append($('<span class="badge ' + css + '">').text(quantity + (stock.unitTypeCode ? ' ' + stock.unitTypeCode : '')))
+            .append($('<span class="text-white-50 ms-1">').text(note));
+    } catch (e) {
+        if (request !== _productStockRequest) return;
+        console.log('err:', e);
+        $target.empty().append($('<span class="text-warning">').text('Could not load the current stock'));
+    }
+}
