@@ -141,10 +141,6 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
                     await _userManager.ResetAccessFailedCountAsync(identityUser);
                     await _signInManager.SignInAsync(identityUser, Input.RememberMe);
                     _logger.LogInformation("MFA-exempt user {User} signed in with password only", identityUser.UserName);
-                    if (await _userManager.IsInRoleAsync(identityUser, Meta.Roles.SellView))
-                    {
-                        return RedirectToAction("QuickSell", "Home");
-                    }
                     return RedirectToPage("/Index");
                 }
                 // MFA is mandatory for everyone else: remember the password step in Identity's

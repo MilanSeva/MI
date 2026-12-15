@@ -18,9 +18,12 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using static MahantInv.Web.Infrastructure.Utility.Meta;
 
+using MahantInv.Web.Infrastructure.Authorization;
+using MahantInv.Web.Infrastructure.Utility;
+
 namespace MahantInv.Web.Api
 {
-    [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+    [Authorize]
     public class OrderApiController : BaseApiController
     {
         private readonly ILogger<OrderApiController> _logger;
@@ -34,6 +37,7 @@ namespace MahantInv.Web.Api
             _inventoryService = inventoryService;
             _context = context;
         }
+        [HasPermission(Permissions.Purchase.View)]
         [HttpPost("orders")]
         public async Task<object> GetAllOrders([FromBody] FilterModel filterModel)
         {
@@ -50,9 +54,12 @@ namespace MahantInv.Web.Api
                 return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
             }
         }
+        [HasPermission(Permissions.Purchase.Add, Permissions.Purchase.Edit)]
         [HttpPost("order/save")]
         public async Task<object> SaveOrder([FromBody] OrderCreateDto orderDto)
         {
+            var denied = CheckAddOrEdit(orderDto.Id == 0, Permissions.Purchase.Add, Permissions.Purchase.Edit);
+            if (denied != null) return denied;
             try
             {
                 if (!ModelState.IsValid)
@@ -169,6 +176,7 @@ namespace MahantInv.Web.Api
             return order.Id;
 
         }
+        [HasPermission(Permissions.Purchase.View)]
         [HttpGet("order/byid/{orderId}")]
         public async Task<object> OrderGetById(int orderId)
         {
@@ -185,6 +193,7 @@ namespace MahantInv.Web.Api
             }
         }
         // Seller of the latest order for this product; 204 No Content when the product has never been ordered
+        [HasPermission(Permissions.Purchase.View)]
         [HttpGet("order/lastseller/{productId}")]
         public async Task<object> GetLastSeller(int productId)
         {
@@ -200,9 +209,12 @@ namespace MahantInv.Web.Api
                 return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
             }
         }
+        [HasPermission(Permissions.Purchase.Add, Permissions.Purchase.Edit)]
         [HttpPost("order/receive")]
         public async Task<object> ReceiveOrder([FromBody] OrderCreateDto orderDto)
         {
+            var denied = CheckAddOrEdit(orderDto.Id == 0, Permissions.Purchase.Add, Permissions.Purchase.Edit);
+            if (denied != null) return denied;
             try
             {
                 if (!orderDto.Quantity.HasValue)
@@ -276,6 +288,7 @@ namespace MahantInv.Web.Api
                 return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
             }
         }
+        [HasPermission(Permissions.Purchase.Edit)]
         [HttpPost("order/cancel")]
         public async Task<object> CancelOrder([FromBody] int orderId)
         {
@@ -301,6 +314,7 @@ namespace MahantInv.Web.Api
             }
         }
 
+        [HasPermission(Permissions.Purchase.Delete)]
         [HttpPost("order/delete/{id}")]
         public async Task<object> DeleteOrder(int id)
         {

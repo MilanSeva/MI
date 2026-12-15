@@ -12,9 +12,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using static MahantInv.Web.Infrastructure.Utility.Meta;
 
+using MahantInv.Web.Infrastructure.Authorization;
+using MahantInv.Web.Infrastructure.Utility;
+
 namespace MahantInv.Web.Controllers
 {
-    [Authorize(Roles = Roles.Admin + "," + Roles.User + "," + Roles.ProductView)]
+    [HasPermission(Permissions.Product.View)]
     public class ProductController : BaseController
     {
         private readonly ILogger<ProductController> _logger;

@@ -6,10 +6,6 @@
         color: red !important;
     }
 </style>
-@if (User.IsInRole(MahantInv.Web.Infrastructure.Utility.Meta.Roles.ProductView))
-{
-    <input type="hidden" id="iamproductview" value="1" />
-}
 <div class="card bg-dark border-dark">
     <div class="card-header d-flex flex-wrap gap-3 justify-content-between align-items-center">
         <!-- Left Section -->
@@ -35,9 +31,13 @@
                 <input type="text" class="form-control form-control-sm bg-dark text-white" placeholder="Search..." onkeyup="Common.Search(this)">
             </div>
             <button class="btn btn-outline-warning btn-sm text-nowrap" onclick="Common.ResetGrid()">Reset</button>
-            @if (!User.IsInRole(MahantInv.Web.Infrastructure.Utility.Meta.Roles.ProductView))
+            @* Export was hidden from view-only users before permissions existed; it stays with those who can change products *@
+            @if (User.HasAnyPermission(Permissions.Product.Add, Permissions.Product.Edit))
             {
                 <button class="btn btn-outline-success btn-sm text-nowrap" onclick="Common.ExportToExcel()">Export</button>
+            }
+            @if (User.HasPermission(Permissions.Product.Add))
+            {
                 <button class="btn btn-outline-primary btn-sm text-nowrap" onclick="Common.OpenModal(this)" data-id="0" data-target="AddEditProduct">New</button>
             }
             @if (User.IsInRole(MahantInv.Web.Infrastructure.Utility.Meta.Roles.Admin))

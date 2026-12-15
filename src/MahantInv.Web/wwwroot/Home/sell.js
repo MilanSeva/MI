@@ -6,7 +6,7 @@ ActionCellRenderer.prototype.init = function (params) {
 
     this.eGui = document.createElement('span');
     let btn = '';
-    btn += ' <a href="#" class="link-danger" onclick="Common.DeleteSell(this)" data-id="' + params.data.id + '" title="Delete"><i class="bi bi-trash3 fs-6"></i></a>';
+    if (Perm.has('Sell.Delete')) btn += ' <a href="#" class="link-danger" onclick="Common.DeleteSell(this)" data-id="' + params.data.id + '" title="Delete"><i class="bi bi-trash3 fs-6"></i></a>';
     this.eGui.innerHTML = btn;
 }
 
@@ -191,6 +191,8 @@ class Common {
         if (state) {
             productUsageGridOptions.initialState = JSON.parse(state);
         }
+        // Changing a sale's quantity in the grid needs Sell.Edit
+        if (!Perm.has('Sell.Edit')) productUsageGridOptions.columnDefs.forEach(c => c.editable = false);
         productUsageAPI = new agGrid.createGrid(gridDiv, productUsageGridOptions);
         productUsageAPI.setGridOption("theme", agGrid.themeQuartz
             .withParams(

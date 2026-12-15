@@ -24,9 +24,12 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using static MahantInv.Web.Infrastructure.Utility.Meta;
 
+using MahantInv.Web.Infrastructure.Authorization;
+using MahantInv.Web.Infrastructure.Utility;
+
 namespace MahantInv.Web.Api
 {
-    [Authorize(Roles = Roles.Admin + "," + Roles.User + "," + Roles.ProductView + "," + Roles.SellView)]
+    [Authorize]
     public class ProductApiController : BaseApiController
     {
         private readonly ILogger<ProductApiController> _logger;
@@ -55,13 +58,14 @@ namespace MahantInv.Web.Api
             _unitOfWork = unitOfWork;
             _context = context;
         }
-        [Authorize(Roles = Roles.Admin + "," + Roles.User + "," + Roles.ProductView + "," + Roles.SellView)]
+        [HasPermission(Permissions.Product.View, Permissions.Sell.View, Permissions.Sell.Add, Permissions.Purchase.View)]
         [HttpGet("product/search")]
         public async Task<IEnumerable<ProductSearchDto>> ProductSearch()
         {
             return await _context.Products.Where(p => p.Enabled).ProjectTo<ProductSearchDto>(_mapper.ConfigurationProvider).ToListAsync();
         }
 
+        [HasPermission(Permissions.Product.View)]
         [HttpGet("products")]
         public async Task<object> GetAllProducats()
         {
@@ -77,10 +81,12 @@ namespace MahantInv.Web.Api
                 return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
             }
         }
-        [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+        [HasPermission(Permissions.Product.Add, Permissions.Product.Edit)]
         [HttpPost("product/save")]
         public async Task<object> SaveProduct([FromBody] ProductCreateDto input)
         {
+            var denied = CheckAddOrEdit(input.Id == 0, Permissions.Product.Add, Permissions.Product.Edit);
+            if (denied != null) return denied;
             try
             {
                 if (!ModelState.IsValid)
@@ -180,6 +186,7 @@ namespace MahantInv.Web.Api
                 return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
             }
         }
+        [HasPermission(Permissions.Product.View)]
         [HttpGet("product/byid/{productId}")]
         public async Task<object> ProductGetById(int productId)
         {
@@ -195,7 +202,7 @@ namespace MahantInv.Web.Api
                 return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
             }
         }
-        [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+        [HasPermission(Permissions.Product.Edit)]
         [HttpPost("product/image")]
         public async Task<IActionResult> ChangeProductImage(ChangeProductImageRequest request)
         {
@@ -261,7 +268,7 @@ namespace MahantInv.Web.Api
             return allowedExtensions.Contains(extension);
         }
         // Delete Product
-        [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+        [HasPermission(Permissions.Product.Delete)]
         [HttpDelete("product/delete/{productId}")]
         public async Task<object> DeleteProduct(int productId)
         {
@@ -285,7 +292,7 @@ namespace MahantInv.Web.Api
             }
         }
 
-        [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+        [HasPermission(Permissions.Product.Edit)]
         [HttpPost("product/inlineedit")]
         public async Task<IActionResult> InlineEdit([FromBody] InlineEditDto request)
         {

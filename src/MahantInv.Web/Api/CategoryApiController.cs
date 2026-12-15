@@ -9,9 +9,12 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using static MahantInv.Web.Infrastructure.Utility.Meta;
 
+using MahantInv.Web.Infrastructure.Authorization;
+using MahantInv.Web.Infrastructure.Utility;
+
 namespace MahantInv.Web.Api
 {
-    [Authorize(Roles = Roles.Admin + "," + Roles.User + "," + Roles.ProductView)]
+    [HasPermission(Permissions.Product.View, Permissions.Product.Add, Permissions.Product.Edit)]
     public class CategoryApiController : BaseApiController
     {
         private const int MaxSuggestions = 20;

@@ -59,6 +59,10 @@ namespace MahantInv.Web.Infrastructure.Data
         public virtual DbSet<ProductCategory> ProductCategories { get; set; }
 
         public virtual DbSet<UnitType> UnitTypes { get; set; }
+
+        public virtual DbSet<Permission> Permissions { get; set; }
+        public virtual DbSet<RolePermission> RolePermissions { get; set; }
+        public virtual DbSet<UserPermission> UserPermissions { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -198,6 +202,22 @@ namespace MahantInv.Web.Infrastructure.Data
             modelBuilder.Entity<OrderDocument>(entity =>
             {
                 entity.HasOne(d => d.Order).WithMany(p => p.OrderDocuments);
+            });
+
+            modelBuilder.Entity<RolePermission>(entity =>
+            {
+                entity.HasKey(d => new { d.RoleId, d.PermissionCode });
+                entity.HasIndex(d => d.PermissionCode);
+                entity.HasOne(d => d.Role).WithMany().HasForeignKey(d => d.RoleId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(d => d.Permission).WithMany().HasForeignKey(d => d.PermissionCode).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<UserPermission>(entity =>
+            {
+                entity.HasKey(d => new { d.UserId, d.PermissionCode });
+                entity.HasIndex(d => d.PermissionCode);
+                entity.HasOne(d => d.User).WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(d => d.Permission).WithMany().HasForeignKey(d => d.PermissionCode).OnDelete(DeleteBehavior.Cascade);
             });
 
             modelBuilder.Entity<ProductExpiry>(entity =>

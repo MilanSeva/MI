@@ -11,9 +11,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using static MahantInv.Web.Infrastructure.Utility.Meta;
 
+using MahantInv.Web.Infrastructure.Authorization;
+using MahantInv.Web.Infrastructure.Utility;
+
 namespace MahantInv.Web.Api
 {
-    [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+    [Authorize]
     public class UnitTypeApiController : BaseApiController
     {
         private readonly ILogger<UnitTypeApiController> _logger;
@@ -25,6 +28,7 @@ namespace MahantInv.Web.Api
             _unitTypeRepository = unitTypeRepository;
             _productsRepository = productsRepository;
         }
+        [HasPermission(Permissions.UnitType.View, Permissions.Product.View, Permissions.Purchase.View)]
         [HttpGet("unittypes")]
         public async Task<object> GetAllUnitTypes()
         {
@@ -55,6 +59,7 @@ namespace MahantInv.Web.Api
         //        return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
         //    }
         //}
+        [HasPermission(Permissions.UnitType.Add)]
         [HttpPost("unittype/save")]
         public async Task<object> SaveUnitType([FromBody] UnitType unitType)
         {
@@ -85,6 +90,7 @@ namespace MahantInv.Web.Api
                 return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
             }
         }
+        [HasPermission(Permissions.UnitType.Delete)]
         [HttpPost("unittype/delete")]
         public async Task<object> UpdateUnitType([FromBody] string code)
         {

@@ -30,9 +30,12 @@
                     <button class="btn btn-outline-success btn-sm" type="button" onclick="Common.ExportToExcel()">
                         <span>Export to Excel</span>
                     </button>
+            @if (User.HasPermission(Permissions.Purchase.Add))
+            {
                     <button class="btn btn-outline-primary btn-sm" id="NewOrderBtn" type="button" onclick="Common.OpenModal(this)" data-id="0" data-target="PlaceOrder">
                         <span>New</span>
                     </button>
+            }
                 </div>
             </div>
         </div>

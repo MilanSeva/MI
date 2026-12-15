@@ -10,13 +10,16 @@ using System.Linq;
 using System.Threading.Tasks;
 using static MahantInv.Web.Infrastructure.Utility.Meta;
 
+using MahantInv.Web.Infrastructure.Authorization;
+using MahantInv.Web.Infrastructure.Utility;
+
 namespace MahantInv.Web.Api
 {
     /// <summary>
     /// Key indicators for the home dashboard, for the last N days compared with the N days before.
     /// Everything is aggregated in SQL and the result is cached briefly, so opening the home page stays cheap.
     /// </summary>
-    [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+    [HasPermission(Permissions.Dashboard.View)]
     public class DashboardApiController : BaseApiController
     {
         private static readonly int[] AllowedDays = { 7, 30, 90 };

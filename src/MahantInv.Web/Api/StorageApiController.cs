@@ -12,9 +12,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using static MahantInv.Web.Infrastructure.Utility.Meta;
 
+using MahantInv.Web.Infrastructure.Authorization;
+using MahantInv.Web.Infrastructure.Utility;
+
 namespace MahantInv.Web.Api
 {
-    [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+    [Authorize]
     public class StorageApiController : BaseApiController
     {
         private readonly ILogger<StorageApiController> _logger;
@@ -26,6 +29,7 @@ namespace MahantInv.Web.Api
             _logger = logger;
         }
 
+        [HasPermission(Permissions.Storage.View, Permissions.Product.View)]
         [HttpGet("storages")]
         public async Task<object> GetAllStorages()
         {
@@ -42,9 +46,12 @@ namespace MahantInv.Web.Api
             }
         }
 
+        [HasPermission(Permissions.Storage.Add, Permissions.Storage.Edit)]
         [HttpPost("storage/save")]
         public async Task<object> SaveStorage([FromBody] Storage storage)
         {
+            var denied = CheckAddOrEdit(storage == null || storage.Id == 0, Permissions.Storage.Add, Permissions.Storage.Edit);
+            if (denied != null) return denied;
             try
             {
                 if (!ModelState.IsValid)
@@ -76,6 +83,7 @@ namespace MahantInv.Web.Api
             }
         }
 
+        [HasPermission(Permissions.Storage.View)]
         [HttpGet("storage/byid/{StorageId}")]
         public async Task<object> StorageGetById(int StorageId)
         {

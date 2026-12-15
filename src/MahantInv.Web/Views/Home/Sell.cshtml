@@ -4,6 +4,8 @@
 <div class="card bg-dark border-dark">
     <div class="card-header">
         <div class="row g-3 align-items-center">
+            @if (User.HasPermission(Permissions.Sell.Add))
+            {
             <div class="col-12 col-md-3 col-lg-3">
                 <select id="ProductUsageSelect" mu class="form-control form-control-sm" style="width: 100%"></select>
             </div>
@@ -28,6 +30,7 @@
                     <span>Save</span>
                 </button>
             </div>
+            }
             <div class="col-12 col-md-2 col-lg-2">
                 <div class="d-flex flex-wrap gap-2 justify-content-start justify-content-md-end">
                     <button class="btn btn-outline-warning btn-sm" type="button" onclick="Common.ResetGrid(this)">

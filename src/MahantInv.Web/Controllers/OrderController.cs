@@ -12,9 +12,12 @@ using System.Reflection;
 using System.Threading.Tasks;
 using static MahantInv.Web.Infrastructure.Utility.Meta;
 
+using MahantInv.Web.Infrastructure.Authorization;
+using MahantInv.Web.Infrastructure.Utility;
+
 namespace MahantInv.Web.Controllers
 {
-    [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+    [HasPermission(Permissions.Purchase.View)]
     public class OrderController : BaseController
     {
         private readonly ILogger<OrderController> _logger;

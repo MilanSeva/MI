@@ -169,6 +169,9 @@
     <script src="~/lib/daterangepicker/daterangepicker.js" asp-append-version="true"></script>
     <script type="text/javascript">
         var baseUrl = '@Url.Content("~/")';
+        // Screen permissions of the signed-in user (Admins hold all). UI hint only: the server checks every call.
+        var userPermissions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.GetPermissions()));
+        var Perm = { has: function (code) { return userPermissions.indexOf(code) !== -1; } };
         Array.prototype.uniquePush = function (item) {
             if (this.indexOf(item) == -1)
                 this.push(item);

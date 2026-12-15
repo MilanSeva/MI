@@ -76,10 +76,6 @@ namespace MahantInv.Web.Areas.Identity.Pages.Account
             await _userManager.UpdateAsync(user);
             await _mfaService.CompleteAsync(user, RememberMe);
 
-            if (await _userManager.IsInRoleAsync(user, Roles.SellView))
-            {
-                return RedirectToAction("QuickSell", "Home");
-            }
             return RedirectToPage("/Index");
         }
 

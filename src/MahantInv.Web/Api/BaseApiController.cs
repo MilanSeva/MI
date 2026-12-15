@@ -1,4 +1,6 @@
-﻿using AutoMapper;
+using AutoMapper;
+using MahantInv.Web.Infrastructure.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MahantInv.Web.Api
@@ -15,6 +17,20 @@ namespace MahantInv.Web.Api
         public BaseApiController(IMapper mapper)
         {
             _mapper = mapper;
+        }
+
+        /// <summary>
+        /// For save endpoints that both create and update: null when the user may go ahead
+        /// (Add permission for a new record, Edit for an existing one), otherwise a 403 response.
+        /// </summary>
+        protected IActionResult CheckAddOrEdit(bool isNew, string addPermission, string editPermission)
+        {
+            if (User.HasPermission(isNew ? addPermission : editPermission)) return null;
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                success = false,
+                errors = new[] { isNew ? "You do not have permission to add this." : "You do not have permission to edit this." }
+            });
         }
     }
 }

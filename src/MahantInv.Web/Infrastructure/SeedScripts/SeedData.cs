@@ -15,7 +15,7 @@ namespace MahantInv.Web.Infrastructure.SeedScripts
 {
     public static class SeedData
     {
-        public static async Task Initialize(IServiceProvider serviceProvider, IMediator mediator, UserManager<MIIdentityUser> userManager, RoleManager<MIIdentityRole> roleManager)
+        public static async Task Initialize(IServiceProvider serviceProvider, IMediator mediator, UserManager<MIIdentityUser> userManager, RoleManager<MIIdentityRole> roleManager, bool backfillUserPermissions = false)
         {
             await SeedRoles(roleManager);
             await SeedUsers(userManager);
@@ -24,6 +24,7 @@ namespace MahantInv.Web.Infrastructure.SeedScripts
             await SeedUnitTypes(context);
             await SeedPaymentTypes(context);
             await SeedPartyCategories(context);
+            await PermissionSeeder.SeedAsync(context, backfillUserPermissions);
         }
 
         private static async Task SeedPaymentTypes(MIDbContext _context)

@@ -1,5 +1,7 @@
 ﻿using AutoMapper;
+using MahantInv.Web.Infrastructure.Authorization;
 using MahantInv.Web.Infrastructure.Interfaces;
+using MahantInv.Web.Infrastructure.Utility;
 using MahantInv.Web.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,12 +31,18 @@ namespace MahantInv.Web.Controllers
             _logger = logger;
             _productUsageRepository = productUsageRepository;
         }
-        [Authorize(Roles = Roles.Admin + "," + Roles.User + "," + Roles.ProductView)]
+        [Authorize]
         public IActionResult Index()
         {
+            if (!User.HasPermission(Permissions.Dashboard.View))
+            {
+                // Send the user to the first page they may open; with none, the view shows a greeting only
+                var landing = User.GetLandingUrl();
+                if (landing != null && landing != "/") return LocalRedirect(landing);
+            }
             return View();
         }
-        [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+        [HasPermission(Permissions.Sell.View)]
         public async Task<IActionResult> Sell()
         {
             try
@@ -50,7 +58,7 @@ namespace MahantInv.Web.Controllers
                 return BadRequest("Unexpected Error " + GUID);
             }
         }
-        [Authorize(Roles = Roles.Admin + "," + Roles.User + "," + Roles.SellView)]
+        [HasPermission(Permissions.Sell.Add)]
         public IActionResult QuickSell()
         {
             return View();
@@ -62,14 +70,7 @@ namespace MahantInv.Web.Controllers
         [Authorize(Roles = Roles.Admin)]
         public IActionResult Users()
         {
-            //Create viewbag for roles
-            ViewBag.Roles = new SelectList(new List<SelectListItem>
-            {
-                new SelectListItem { Text = Roles.Admin, Value = Roles.Admin },
-                new SelectListItem { Text = Roles.User, Value = Roles.User },
-                new SelectListItem { Text = Roles.ProductView, Value = Roles.ProductView },
-                new SelectListItem { Text = Roles.SellView, Value = Roles.SellView }
-            }, "Value", "Text");
+            ViewBag.Roles = new SelectList(new[] { Roles.Admin, Roles.User, Roles.ProductView, Roles.SellView });
             return View();
         }
     }

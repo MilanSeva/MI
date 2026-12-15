@@ -15,6 +15,9 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using static MahantInv.Web.Infrastructure.Utility.Meta;
 
+using MahantInv.Web.Infrastructure.Authorization;
+using MahantInv.Web.Infrastructure.Utility;
+
 namespace MahantInv.Web.Api
 {
     public class StockAdjustRequest
@@ -54,11 +57,11 @@ namespace MahantInv.Web.Api
 
         private string UserId => User.FindFirst(ClaimTypes.NameIdentifier).Value;
 
-        [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+        [HasPermission(Permissions.Product.Edit)]
         [HttpGet("inventory/reasons")]
         public IActionResult GetReasons() => Ok(StockAdjustReasons.All);
 
-        [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+        [HasPermission(Permissions.Product.Edit)]
         [HttpPost("inventory/adjust")]
         public async Task<IActionResult> Adjust([FromBody] StockAdjustRequest request)
         {
@@ -84,7 +87,7 @@ namespace MahantInv.Web.Api
             return Ok(new { success = true, changed = true, currentStock = inventory.Quantity });
         }
 
-        [Authorize(Roles = Roles.Admin + "," + Roles.User + "," + Roles.ProductView)]
+        [HasPermission(Permissions.Product.View)]
         [HttpGet("inventory/history/{productId}")]
         public async Task<IActionResult> History(int productId)
         {
@@ -171,7 +174,7 @@ namespace MahantInv.Web.Api
         // ---------------------------------------------------------------- reports
 
         /// <summary>Quantity sold per product per month (or ISO week) between two dates.</summary>
-        [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+        [HasPermission(Permissions.Reports.View)]
         [HttpGet("reports/usage")]
         public async Task<IActionResult> UsageReport(DateTime? from, DateTime? to, string groupBy = "month")
         {
@@ -204,7 +207,7 @@ namespace MahantInv.Web.Api
         }
 
         /// <summary>Products that still have stock but haven't sold in <paramref name="days"/> days.</summary>
-        [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+        [HasPermission(Permissions.Reports.View)]
         [HttpGet("reports/slow-moving")]
         public async Task<IActionResult> SlowMoving(int days = 90)
         {
@@ -237,7 +240,7 @@ namespace MahantInv.Web.Api
         /// Suggested order quantity from the average daily sale over the last <paramref name="days"/> days:
         /// enough to cover <paramref name="coverDays"/> days plus the reorder level, rounded up to the bulk quantity.
         /// </summary>
-        [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+        [HasPermission(Permissions.Reports.View)]
         [HttpGet("reports/reorder")]
         public async Task<IActionResult> ReorderSuggestions(int days = 30, int coverDays = 30)
         {

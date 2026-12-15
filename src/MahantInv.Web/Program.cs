@@ -2,6 +2,7 @@
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using MahantInv.Web.Infrastructure;
+using MahantInv.Web.Infrastructure.Authorization;
 using MahantInv.Web.Infrastructure.Data;
 using MahantInv.Web.Infrastructure.Identity;
 using MahantInv.Web.Infrastructure.Interfaces;
@@ -9,7 +10,9 @@ using MahantInv.Web.Infrastructure.SeedScripts;
 using MahantInv.Web.Filters;
 using MahantInv.Web.Service;
 using MediatR;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http.Features;
@@ -122,6 +125,10 @@ builder.Services.AddTransient<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<MfaService>();
+builder.Services.AddScoped<IUserAccessService, UserAccessService>();
+builder.Services.AddScoped<IClaimsTransformation, UserAccessClaimsTransformation>();
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
 builder.Services.Configure<GoogleCaptchaOptions>(builder.Configuration.GetSection(GoogleCaptchaOptions.Section));
 builder.Services.AddHttpClient<GoogleCaptchaService>(client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddScoped<IAdHocRepo, AdHocRepo>();
@@ -161,12 +168,12 @@ using (var scope = app.Services.CreateScope())
     var seedService = scope.ServiceProvider;
     var context = seedService.GetRequiredService<MIDbContext>();
     await context.Database.EnsureCreatedAsync();
-    await SchemaUpgrader.UpgradeAsync(context);
+    bool backfillUserPermissions = await SchemaUpgrader.UpgradeAsync(context);
 
     var userManager = seedService.GetRequiredService<UserManager<MIIdentityUser>>();
     var roleManager = seedService.GetRequiredService<RoleManager<MIIdentityRole>>();
     var mediator = seedService.GetRequiredService<IMediator>();
-    await SeedData.Initialize(seedService, mediator, userManager, roleManager);
+    await SeedData.Initialize(seedService, mediator, userManager, roleManager, backfillUserPermissions);
 }
 
 app.UseRouting();
@@ -175,6 +182,7 @@ app.UseStaticFiles();
 app.UseCookiePolicy();
 
 app.UseAuthentication();
+app.UseMiddleware<ActiveUserMiddleware>();
 app.UseAuthorization();
 
 app.MapRazorPages();

@@ -1,6 +1,12 @@
 ﻿@{
-    ViewData["Title"] = "User";
+    ViewData["Title"] = "Users";
 }
+<style>
+    #PermissionMatrix th, #PermissionMatrix td { vertical-align: middle; }
+    #PermissionMatrix td.perm-cell { text-align: center; width: 90px; }
+    #PermissionMatrix .module-name { font-weight: 600; }
+    #PermissionMatrix .form-check-input { cursor: pointer; }
+</style>
 <div class="card bg-dark border-dark">
     <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
         <span class="font-weight-bold text-white">Users</span>
@@ -14,6 +20,113 @@
     </div>
 </div>
 @await Html.PartialAsync("_AddUser", new MahantInv.Web.Infrastructure.Dtos.User.AddUserDto())
+
+<div id="ManageUser" class="modal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Manage user: <span id="ManageUserName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="ManageUserErrorSection" class="text-danger mb-2"></div>
+                <ul class="nav nav-tabs mb-3" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#ManageAccountTab" type="button" role="tab">Account</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#ManagePasswordTab" type="button" role="tab">Password</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#ManagePermissionsTab" type="button" role="tab">Permissions</button>
+                    </li>
+                </ul>
+                <div class="tab-content">
+                    @* Account: role, status, MFA *@
+                    <div class="tab-pane fade show active" id="ManageAccountTab" role="tabpanel">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input type="text" id="ManageEmail" class="form-control form-control-sm" readonly />
+                            </div>
+                            <div class="col-md-6">
+                                <label for="ManageRole" class="form-label">Role</label>
+                                <div class="input-group input-group-sm">
+                                    <select id="ManageRole" class="form-select form-select-sm">
+                                        @foreach (var item in ViewBag.Roles as SelectList)
+                                        {
+                                            <option value="@item.Value">@item.Text</option>
+                                        }
+                                    </select>
+                                    <button type="button" class="btn btn-outline-primary" onclick="Manage.SaveRole()">Change role</button>
+                                </div>
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" id="ManageApplyRoleDefaults" checked />
+                                    <label class="form-check-label small" for="ManageApplyRoleDefaults">Replace permissions with the new role's defaults</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Status</label>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span id="ManageStatusBadge" class="badge"></span>
+                                    <button type="button" id="ManageStatusBtn" class="btn btn-sm" onclick="Manage.ToggleStatus()"></button>
+                                </div>
+                                <div class="form-text">An inactive user is signed out and cannot sign in.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Authenticator (MFA)</label>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span id="ManageMfaBadge" class="badge"></span>
+                                    <button type="button" class="btn btn-sm btn-outline-warning" onclick="Manage.ResetMfa()">Reset MFA</button>
+                                </div>
+                                <div class="form-text">The user sets up the authenticator app again at next sign-in.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @* Password *@
+                    <div class="tab-pane fade" id="ManagePasswordTab" role="tabpanel">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="ManageNewPassword" class="form-label">New password</label>
+                                <input type="password" id="ManageNewPassword" class="form-control form-control-sm" autocomplete="new-password" />
+                            </div>
+                            <div class="col-md-6">
+                                <label for="ManageConfirmPassword" class="form-label">Confirm password</label>
+                                <input type="password" id="ManageConfirmPassword" class="form-control form-control-sm" autocomplete="new-password" />
+                            </div>
+                            <div class="col-12">
+                                <div class="form-text">At least 8 characters with an uppercase letter, a lowercase letter, a number and one of @@$!%*?&amp;. Unlocks the account if it was locked.</div>
+                                <button type="button" class="btn btn-sm btn-primary mt-2" onclick="Manage.SavePassword()">Change password</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    @* Permissions *@
+                    <div class="tab-pane fade" id="ManagePermissionsTab" role="tabpanel">
+                        <div id="ManageAdminNote" class="alert alert-info py-2 d-none">Admins have every permission. Change the role to give this user only some screens.</div>
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary perm-tool" onclick="Manage.SetAll(true)">Select all</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary perm-tool" onclick="Manage.SetAll(false)">Clear all</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary perm-tool" onclick="Manage.UseRoleDefaults()">Use role defaults</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-dark table-bordered mb-2" id="PermissionMatrix">
+                                <thead></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                        <div class="form-text mb-2">Hover a box to see what it allows. Sell → Add alone gives the Quick Sell screen only.</div>
+                        <button type="button" class="btn btn-sm btn-primary perm-tool" onclick="Manage.SavePermissions()">Save permissions</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 @section Scripts {
     <script src="~/Home/users.js" type="text/javascript" asp-append-version="true"></script>
 }

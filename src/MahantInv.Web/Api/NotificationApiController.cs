@@ -10,6 +10,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
+using MahantInv.Web.Infrastructure.Authorization;
+using MahantInv.Web.Infrastructure.Utility;
+
 namespace MahantInv.Web.Api
 {
     public class NotificationApiController : BaseApiController
@@ -93,7 +96,7 @@ namespace MahantInv.Web.Api
         /// <summary>
         /// Permanently deletes all notifications created before the given date (yyyy-MM-dd).
         /// </summary>
-        [Authorize(Roles = Meta.Roles.Admin + "," + Meta.Roles.User)]
+        [HasPermission(Permissions.Product.Edit)]
         [HttpDelete("notification/deletebefore")]
         public async Task<IActionResult> DeleteNotificationsBefore([FromQuery] DateTime? date)
         {

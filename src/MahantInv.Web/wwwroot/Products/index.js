@@ -4,15 +4,18 @@ function ActionCellRenderer() { }
 
 ActionCellRenderer.prototype.init = function (params) {
     this.params = params;
-    let hasAccess = $('#iamproductview').val() == 1 ? false : true;
     this.eGui = document.createElement('span');
     var btn = '';
-    if (params.data.enabled && hasAccess) {
-        btn += '<a href="#" class="link-primary" onclick="Common.OpenModal(this)" data-id="' + params.data.id + '" data-target="AddEditProduct" title="Edit"><i class="bi bi-pencil-square fs-6"></i></a>';
-        btn += ' <a href="#" class="link-warning" onclick="Stock.OpenAdjust(this); return false;" data-id="' + params.data.id + '" title="Adjust stock"><i class="bi bi-box-seam fs-6"></i></a>';
-        btn += ' <a href="#" class="link-danger" onclick="Common.DeleteProduct(this)" data-id="' + params.data.id + '" title="Delete"><i class="bi bi-trash3 fs-6"></i></a>';
+    if (params.data.enabled) {
+        if (Perm.has('Product.Edit')) {
+            btn += '<a href="#" class="link-primary" onclick="Common.OpenModal(this)" data-id="' + params.data.id + '" data-target="AddEditProduct" title="Edit"><i class="bi bi-pencil-square fs-6"></i></a>';
+            btn += ' <a href="#" class="link-warning" onclick="Stock.OpenAdjust(this); return false;" data-id="' + params.data.id + '" title="Adjust stock"><i class="bi bi-box-seam fs-6"></i></a>';
+        }
+        if (Perm.has('Product.Delete')) {
+            btn += ' <a href="#" class="link-danger" onclick="Common.DeleteProduct(this)" data-id="' + params.data.id + '" title="Delete"><i class="bi bi-trash3 fs-6"></i></a>';
+        }
     }
-    else if (!params.data.enabled) {
+    else {
         btn += '<span class="badge badge-dark">Deleted</span>';
     }
     btn += ' <a href="#" class="link-info" onclick="Stock.OpenHistory(this); return false;" data-id="' + params.data.id + '" title="Stock history"><i class="bi bi-clock-history fs-6"></i></a>';
@@ -84,7 +87,7 @@ ImageCellRenderer.prototype.init = function (params) {
     fileInput.type = 'file';
     fileInput.style.display = 'none';
     fileInput.accept = 'image/*'; // Accept only image files
-    if (params.data.enabled) {
+    if (params.data.enabled && Perm.has('Product.Edit')) {
         // Attach the change event to the separate function
         fileInput.addEventListener('change', (event) => handleFileChange(event, params.data.id));
 
@@ -424,6 +427,8 @@ class Common {
         if (state) {
             productGridAPIOptions.initialState = JSON.parse(state);
         }
+        // Inline editing needs Product.Edit
+        if (!Perm.has('Product.Edit')) productGridAPIOptions.columnDefs.forEach(c => c.editable = false);
         productGridAPI = new agGrid.createGrid(gridDiv, productGridAPIOptions);
         productGridAPI.setGridOption("theme", agGrid.themeQuartz
             .withParams(

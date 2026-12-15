@@ -1,7 +1,7 @@
 ﻿@using static MahantInv.Web.Infrastructure.Utility.Meta
 @{
     ViewData["Title"] = "Dashboard";
-    bool showDashboard = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.User);
+    bool showDashboard = User.HasPermission(Permissions.Dashboard.View);
 }
 @if (!showDashboard)
 {

@@ -16,9 +16,12 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using static MahantInv.Web.Infrastructure.Utility.Meta;
 
+using MahantInv.Web.Infrastructure.Authorization;
+using MahantInv.Web.Infrastructure.Utility;
+
 namespace MahantInv.Web.Api
 {
-    [Authorize(Roles = Roles.Admin + "," + Roles.User + "," + Roles.SellView)]
+    [Authorize]
     public class HomeApiController : BaseApiController
     {
         private readonly ILogger<HomeApiController> _logger;
@@ -34,6 +37,7 @@ namespace MahantInv.Web.Api
             _inventoryService = inventoryService;
             _context = context;
         }
+        [HasPermission(Permissions.Sell.View)]
         [HttpGet("usages")]
         public async Task<IActionResult> GetUsages()
         {
@@ -49,7 +53,7 @@ namespace MahantInv.Web.Api
                 return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
             }
         }
-        [Authorize(Roles = Roles.Admin + "," + Roles.User + "," + Roles.SellView)]
+        [HasPermission(Permissions.Sell.Add)]
         [HttpPost("product/usage")]
         public async Task<object> ProductUsage([FromBody] ProductUsageModel productUsageModel)
         {
@@ -90,6 +94,7 @@ namespace MahantInv.Web.Api
                 return BadRequest(new { success = false, errors = new[] { "Unexpected Error " + GUID } });
             }
         }
+        [HasPermission(Permissions.Sell.Edit)]
         [HttpPut("product/usage/{id}")]
         public async Task<IActionResult> UpdateQuentity(int id, [FromBody] double quantity)
         {
@@ -134,6 +139,7 @@ namespace MahantInv.Web.Api
             }
         }
 
+        [HasPermission(Permissions.Sell.Delete)]
         [HttpDelete("product/usage/{id}")]
         public async Task<IActionResult> DeleteProductUsage(int id)
         {

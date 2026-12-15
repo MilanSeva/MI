@@ -13,9 +13,12 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using static MahantInv.Web.Infrastructure.Utility.Meta;
 
+using MahantInv.Web.Infrastructure.Authorization;
+using MahantInv.Web.Infrastructure.Utility;
+
 namespace MahantInv.Web.Api
 {
-    [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+    [Authorize]
     public class PartyApiController : BaseApiController
     {
         private readonly ILogger<PartyApiController> _logger;
@@ -25,6 +28,7 @@ namespace MahantInv.Web.Api
             _partiesRepository = partiesRepository;
             _logger = logger;
         }
+        [HasPermission(Permissions.Party.View, Permissions.Purchase.View)]
         [HttpGet("parties")]
         public async Task<object> GetAllParties()
         {
@@ -41,9 +45,12 @@ namespace MahantInv.Web.Api
             }
         }
 
+        [HasPermission(Permissions.Party.Add, Permissions.Party.Edit)]
         [HttpPost("party/save")]
         public async Task<object> SavePayer([FromBody] Party party)
         {
+            var denied = CheckAddOrEdit(party == null || party.Id == 0, Permissions.Party.Add, Permissions.Party.Edit);
+            if (denied != null) return denied;
             try
             {
                 if (!ModelState.IsValid)
@@ -75,6 +82,7 @@ namespace MahantInv.Web.Api
             }
         }
 
+        [HasPermission(Permissions.Party.View)]
         [HttpGet("party/byid/{partyId}")]
         public async Task<object> PartyGetById(int partyId)
         {

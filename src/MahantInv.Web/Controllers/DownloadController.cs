@@ -2,10 +2,12 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using MahantInv.Web.Infrastructure.Utility;
 using System;
 
 namespace MahantInv.Web.Controllers
 {
+    [Authorize(Roles = Meta.Roles.Admin)]
     public class DownloadController : BaseController
     {
         private readonly ILogger<DownloadController> _logger;

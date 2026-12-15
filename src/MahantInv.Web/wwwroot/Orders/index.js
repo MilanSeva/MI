@@ -14,13 +14,13 @@ ActionCellRenderer.prototype.init = function (params) {
 
     this.eGui = document.createElement('div');
     let btn = '';
-    if (params.data.status != 'Ordered') {
+    if (params.data.status != 'Ordered' || !Perm.has('Purchase.Edit')) {
         btn += '<a href="#" class="link-primary" onclick="Common.OpenModal(this)" data-id="' + params.data.id + '" data-target="PlaceOrder" title="View"><i class="bi bi-eye"></i></a>';
     }
     else {
         btn += '<a href="#" class="link-info" onclick="Common.OpenModal(this)" data-id="' + params.data.id + '" data-target="PlaceOrder" title="Edit"><i class="bi bi-pencil-square"></i></a>';
     }
-    btn += ' <a href="#" class="link-danger" onclick="Common.DeleteAction(this)" data-id="' + params.data.id + '" title="Delete"><i class="bi bi-trash"></i></a>';
+    if (Perm.has('Purchase.Delete')) btn += ' <a href="#" class="link-danger" onclick="Common.DeleteAction(this)" data-id="' + params.data.id + '" title="Delete"><i class="bi bi-trash"></i></a>';
     this.eGui.innerHTML = btn;
 }
 

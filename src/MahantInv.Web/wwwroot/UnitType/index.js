@@ -5,7 +5,7 @@ ActionCellRenderer.prototype.init = function (params) {
     this.params = params;
 
     this.eGui = document.createElement('span');
-    this.eGui.innerHTML = '<button class="btn btn-sm btn-link text-red" type="button" onclick="Common.DeleteUnitType(this)" data-code="' + params.data.code + '">Delete</button>';
+    if (Perm.has('UnitType.Delete')) this.eGui.innerHTML = '<button class="btn btn-sm btn-link text-red" type="button" onclick="Common.DeleteUnitType(this)" data-code="' + params.data.code + '">Delete</button>';
 }
 
 ActionCellRenderer.prototype.getGui = function () {
