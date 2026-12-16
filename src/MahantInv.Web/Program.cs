@@ -120,6 +120,8 @@ builder.Services.AddTransient<IProductUsageRepository, ProductUsageRepository>()
 builder.Services.AddTransient<IStorageRepository, StorageRepository>();
 builder.Services.AddTransient<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddSingleton<EmailQueue>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<EmailQueue>());
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<MfaService>();
 builder.Services.AddScoped<IUserAccessService, UserAccessService>();

@@ -3,6 +3,7 @@ using MahantInv.Web.Infrastructure.Entities;
 using MahantInv.Web.Infrastructure.Interfaces;
 using MahantInv.Web.Infrastructure.Utility;
 using MahantInv.Web.Infrastructure.ViewModels;
+using MahantInv.Web.Service;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -16,12 +17,12 @@ namespace MahantInv.Web.Infrastructure.Data
     {
         private readonly IProductsRepository _productRepository;
         private readonly IAsyncRepository<Notification> _notificationRepository;
-        private readonly IEmailService _emailService;
-        public ProductInventoryRepository(IEmailService emailService, IAsyncRepository<Notification> notificationRepository, IProductsRepository productRepository, MIDbContext context) : base(context)
+        private readonly EmailQueue _emailQueue;
+        public ProductInventoryRepository(EmailQueue emailQueue, IAsyncRepository<Notification> notificationRepository, IProductsRepository productRepository, MIDbContext context) : base(context)
         {
             _productRepository = productRepository;
             _notificationRepository = notificationRepository;
-            _emailService = emailService;
+            _emailQueue = emailQueue;
         }
 
         public Task<ProductInventory> GetByProductId(int productId)
@@ -87,14 +88,7 @@ namespace MahantInv.Web.Infrastructure.Data
                         Message = email.Body.ToString(),
                         Quantity = productInventory.Quantity
                     };
-                    try
-                    {
-                        await _emailService.SendEmailAsync(email);
-                    }
-                    catch (Exception)
-                    {
-                        //Log Error
-                    }
+                    _emailQueue.Enqueue(email); // sent in the background, so the sale doesn't wait for the mail server
                     await _notificationRepository.AddAsync(notification);
                 }
             }
