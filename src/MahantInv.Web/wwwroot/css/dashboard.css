@@ -1,0 +1,65 @@
+/* Home dashboard. Chart colours are picked and contrast-checked per colour mode; everything else uses Bootstrap's variables. */
+.viz-root,
+.viz-tooltip {
+    --surface: var(--bs-body-bg);
+    --grid: var(--bs-border-color-translucent);
+    --baseline: var(--bs-border-color);
+    --series-sales: #2a78d6;
+    --series-purchase: #eb6834;
+    --status-good: #008a17;
+    --status-warning: #a56710;
+    --status-critical: #dc3c3d;
+}
+
+[data-bs-theme="dark"] .viz-root,
+[data-bs-theme="dark"] .viz-tooltip {
+    --series-sales: #3987e5;
+    --series-purchase: #d95926;
+    --status-good: #0aac23;
+    --status-warning: #fbb315;
+    --status-critical: #eb6263;
+}
+
+/* KPI tiles */
+.viz-root .info-box { height: 100%; color: inherit; text-decoration: none; }
+.viz-root .info-box:hover,
+.viz-root .info-box:focus-visible { outline: 1px solid var(--bs-primary); }
+.viz-root .kpi-value { font-size: 1.5rem; line-height: 1.2; }
+.viz-root .kpi-meta { overflow: hidden; font-size: .78rem; color: var(--bs-secondary-color); text-overflow: ellipsis; white-space: nowrap; }
+.viz-root .info-box-text.kpi-label { font-size: .875rem; }
+.viz-root .status-icon.good { color: var(--status-good); }
+.viz-root .status-icon.warning { color: var(--status-warning); }
+.viz-root .status-icon.critical { color: var(--status-critical); }
+
+/* Ranked bars */
+.viz-root .bars { display: grid; grid-template-columns: minmax(90px, 38%) minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.viz-root .bar-label { overflow: hidden; font-size: .8rem; color: var(--bs-secondary-color); text-overflow: ellipsis; white-space: nowrap; }
+.viz-root .bar-row { display: flex; gap: 8px; align-items: center; min-width: 0; height: 22px; cursor: default; border-left: 1px solid var(--baseline); }
+.viz-root .bar-row:focus-visible { outline: 1px solid var(--bs-secondary-color); outline-offset: 2px; }
+.viz-root .bar { flex: none; min-width: 2px; height: 14px; border-radius: 0 4px 4px 0; }
+.viz-root .bar-value { font-size: .78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.viz-root .bar-row:hover .bar,
+.viz-root .bar-row:focus-visible .bar { filter: brightness(1.15); }
+
+/* Trend */
+.viz-root .legend { display: flex; gap: 16px; margin-bottom: 8px; font-size: .8rem; color: var(--bs-secondary-color); }
+.viz-root .legend .key { display: inline-block; width: 14px; height: 2px; margin-right: 6px; vertical-align: middle; border-radius: 1px; }
+.viz-root .trend { position: relative; height: 240px; }
+.viz-root .trend svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.viz-root .trend text { font-size: 11px; font-variant-numeric: tabular-nums; fill: var(--bs-secondary-color); }
+.viz-root details.data-table summary { margin-top: 8px; font-size: .78rem; color: var(--bs-secondary-color); cursor: pointer; }
+
+/* Reorder and trend tables */
+.viz-root table.reorder { width: 100%; font-size: .85rem; }
+.viz-root table.reorder th { padding: 4px 0; font-weight: 500; color: var(--bs-secondary-color); border-bottom: 1px solid var(--grid); }
+.viz-root table.reorder td { padding: 6px 0; border-bottom: 1px solid var(--grid); }
+.viz-root table.reorder td:first-child { width: 60%; max-width: 0; padding-right: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viz-root table.reorder .num { font-variant-numeric: tabular-nums; text-align: right; }
+.viz-root .empty { padding: 24px 0; font-size: .85rem; color: var(--bs-secondary-color); text-align: center; }
+
+/* Tooltip */
+.viz-tooltip { position: fixed; z-index: 2000; display: none; max-width: 260px; padding: 8px 10px; font-size: .8rem; color: var(--bs-body-color); pointer-events: none; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 8px; box-shadow: var(--bs-box-shadow); }
+.viz-tooltip .tt-title { margin-bottom: 4px; color: var(--bs-secondary-color); }
+.viz-tooltip .tt-row { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+.viz-tooltip .tt-row strong { font-variant-numeric: tabular-nums; }
+.viz-tooltip .key { display: inline-block; width: 12px; height: 2px; border-radius: 1px; }

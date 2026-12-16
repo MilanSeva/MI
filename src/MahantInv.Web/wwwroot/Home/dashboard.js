@@ -1,11 +1,10 @@
-// Home dashboard (Views/Home/Index.cshtml). One request to api/dashboard; charts are plain DOM/SVG.
+// Home dashboard (Views/Home/Index.cshtml, css/dashboard.css). One request to api/dashboard; charts are plain DOM/SVG.
 (function () {
     const root = document.getElementById('dashboard');
     if (!root) return;
 
     const tooltip = document.getElementById('vizTooltip');
     const nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
-    const css = name => getComputedStyle(root).getPropertyValue(name).trim();
     const STORAGE_KEY = 'dashboard-days';
     let days = 30;
     let lastData = null;
@@ -55,7 +54,6 @@
     function setKpi(id, value, meta, status) {
         const tile = document.getElementById(id);
         const valueEl = tile.querySelector('.kpi-value');
-        valueEl.classList.remove('skeleton');
         valueEl.textContent = value;
         if (meta !== undefined) {
             const metaEl = tile.querySelector('.kpi-meta');
@@ -115,9 +113,8 @@
             row.tabIndex = 0;
             const bar = el('div', 'bar');
             bar.style.background = color;
-            // Leave room after the longest bar for its value label
-            bar.style.width = `calc(${(item.quantity / max) * 100}% - ${item.quantity === max ? 56 : 0}px)`;
-            bar.style.maxWidth = 'calc(100% - 56px)';
+            // 56px stays free for the value label; every bar is scaled the same way, so lengths are comparable
+            bar.style.width = `calc((100% - 56px) * ${item.quantity / max})`;
             row.append(bar, el('span', 'bar-value', nf.format(item.quantity)));
 
             const info = describe(item);
@@ -165,7 +162,7 @@
         // Gridlines + y ticks (4 steps, clean numbers)
         for (let t = 0; t <= 4; t++) {
             const v = maxV / 4 * t, yy = Math.round(y(v)) + 0.5;
-            add('line', { x1: m.left, x2: width - m.right, y1: yy, y2: yy, stroke: t === 0 ? css('--baseline') : css('--grid'), 'stroke-width': 1 });
+            add('line', { x1: m.left, x2: width - m.right, y1: yy, y2: yy, stroke: t === 0 ? 'var(--baseline)' : 'var(--grid)', 'stroke-width': 1 });
             const label = add('text', { x: m.left - 6, y: yy + 4, 'text-anchor': 'end' });
             label.textContent = nf.format(v);
         }
@@ -180,19 +177,19 @@
         });
 
         const series = [
-            { key: 'purchases', label: 'Purchases received', color: css('--series-purchase') },
-            { key: 'sales', label: 'Sales', color: css('--series-sales') },
+            { key: 'purchases', label: 'Purchases received', color: 'var(--series-purchase)' },
+            { key: 'sales', label: 'Sales', color: 'var(--series-sales)' },
         ];
         series.forEach(s => {
             const dPath = daily.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d[s.key]).toFixed(1)}`).join('');
             add('path', { d: dPath, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
             const last = daily.length - 1;
-            add('circle', { cx: x(last), cy: y(daily[last][s.key]), r: 4, fill: s.color, stroke: css('--surface'), 'stroke-width': 2 });
+            add('circle', { cx: x(last), cy: y(daily[last][s.key]), r: 4, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2 });
         });
 
         // Hover layer: crosshair + one tooltip with both series
-        const cross = add('line', { y1: m.top, y2: m.top + h, stroke: css('--baseline'), 'stroke-width': 1, visibility: 'hidden' });
-        const dots = series.map(s => add('circle', { r: 4, fill: s.color, stroke: css('--surface'), 'stroke-width': 2, visibility: 'hidden' }));
+        const cross = add('line', { y1: m.top, y2: m.top + h, stroke: 'var(--baseline)', 'stroke-width': 1, visibility: 'hidden' });
+        const dots = series.map(s => add('circle', { r: 4, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' }));
         const overlay = add('rect', { x: m.left, y: m.top, width: w, height: h, fill: 'transparent', tabindex: 0 });
         overlay.style.outline = 'none';
         let active = daily.length - 1;
@@ -277,9 +274,9 @@
         document.getElementById('dashPeriodText').textContent =
             `Last ${data.days} days · ${moment(data.from).format('DD MMM')} – ${moment(data.to).format('DD MMM YYYY')} · updated ${moment(data.generatedAt).format('hh:mm A')}`;
         renderKpis(data.kpis);
-        renderBars(document.getElementById('topSold'), data.topSold, css('--series-sales'), 'No sales in this period.',
+        renderBars(document.getElementById('topSold'), data.topSold, 'var(--series-sales)', 'No sales in this period.',
             i => [{ value: nf.format(i.quantity), label: 'sold' }, { value: nf.format(i.entries), label: i.entries === 1 ? 'entry' : 'entries' }]);
-        renderBars(document.getElementById('topPurchased'), data.topPurchased, css('--series-purchase'), 'No purchases received in this period.',
+        renderBars(document.getElementById('topPurchased'), data.topPurchased, 'var(--series-purchase)', 'No purchases received in this period.',
             i => [{ value: nf.format(i.quantity), label: 'received' }, { value: nf.format(i.orders), label: i.orders === 1 ? 'order' : 'orders' }]);
         renderTrend(data.daily);
         renderTrendTable(data.daily);
@@ -302,12 +299,17 @@
         }
     }
 
+    function markPeriod(btn) {
+        const active = parseInt(btn.dataset.days) === days;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+    }
     root.querySelectorAll('.period-switch button').forEach(btn => {
-        btn.setAttribute('aria-pressed', String(parseInt(btn.dataset.days) === days));
+        markPeriod(btn);
         btn.addEventListener('click', () => {
             days = parseInt(btn.dataset.days);
             try { localStorage.setItem(STORAGE_KEY, String(days)); } catch (e) { /* storage unavailable */ }
-            root.querySelectorAll('.period-switch button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+            root.querySelectorAll('.period-switch button').forEach(markPeriod);
             load(false);
         });
     });

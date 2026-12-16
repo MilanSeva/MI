@@ -1,63 +1,63 @@
 @{
     ViewData["Title"] = "Reports";
 }
-<div class="card bg-dark border-dark">
-    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+<div class="card">
+    <div class="card-header d-flex flex-wrap gap-2 align-items-center">
         <ul class="nav nav-pills" role="tablist">
             <li class="nav-item"><button class="nav-link active" data-report="usage" onclick="StockReport.Show('usage')">Usage</button></li>
             <li class="nav-item"><button class="nav-link" data-report="reorder" onclick="StockReport.Show('reorder')">Reorder suggestions</button></li>
             <li class="nav-item"><button class="nav-link" data-report="slow" onclick="StockReport.Show('slow')">Slow-moving stock</button></li>
         </ul>
-        <button class="btn btn-outline-success btn-sm text-nowrap" onclick="StockReport.Export()">Export CSV</button>
+        <button class="btn btn-outline-success btn-sm text-nowrap ms-auto" onclick="StockReport.Export()"><i class="bi bi-filetype-csv me-1"></i>Export CSV</button>
     </div>
-    <div class="card-header">
+    <div class="card-body border-bottom flex-grow-0">
         <div class="row g-2 align-items-end" data-filters="usage">
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3 col-xl-2">
                 <label for="UsageFrom" class="form-label small mb-0">From</label>
                 <input type="date" id="UsageFrom" class="form-control form-control-sm" />
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3 col-xl-2">
                 <label for="UsageTo" class="form-label small mb-0">To</label>
                 <input type="date" id="UsageTo" class="form-control form-control-sm" />
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3 col-xl-2">
                 <label for="UsageGroupBy" class="form-label small mb-0">Group by</label>
                 <select id="UsageGroupBy" class="form-select form-select-sm">
                     <option value="month">Month</option>
                     <option value="week">Week</option>
                 </select>
             </div>
-            <div class="col-6 col-md-2">
-                <button class="btn btn-outline-primary btn-sm w-100" onclick="StockReport.Load()">Show</button>
+            <div class="col-6 col-md-3 col-xl-2">
+                <button class="btn btn-primary btn-sm w-100" onclick="StockReport.Load()">Show</button>
             </div>
-            <div class="col-12 col-md-4 small text-muted">Quantity sold per product in each period, highest total first.</div>
+            <div class="col-12 col-xl small text-body-secondary">Quantity sold per product in each period, highest total first.</div>
         </div>
         <div class="row g-2 align-items-end d-none" data-filters="reorder">
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3 col-xl-2">
                 <label for="ReorderDays" class="form-label small mb-0">Average over last (days)</label>
                 <input type="number" min="1" id="ReorderDays" value="30" class="form-control form-control-sm" />
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3 col-xl-2">
                 <label for="ReorderCover" class="form-label small mb-0">Order enough for (days)</label>
                 <input type="number" min="1" id="ReorderCover" value="30" class="form-control form-control-sm" />
             </div>
-            <div class="col-6 col-md-2">
-                <button class="btn btn-outline-primary btn-sm w-100" onclick="StockReport.Load()">Show</button>
+            <div class="col-6 col-md-3 col-xl-2">
+                <button class="btn btn-primary btn-sm w-100" onclick="StockReport.Load()">Show</button>
             </div>
-            <div class="col-12 col-md-6 small text-muted">Suggested = average daily sale × days to cover + reorder level − current stock, rounded up to the bulk quantity. Soonest to run out first.</div>
+            <div class="col-12 col-xl small text-body-secondary">Suggested = average daily sale × days to cover + reorder level − current stock, rounded up to the bulk quantity. Soonest to run out first.</div>
         </div>
         <div class="row g-2 align-items-end d-none" data-filters="slow">
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3 col-xl-2">
                 <label for="SlowDays" class="form-label small mb-0">No sale in (days)</label>
                 <input type="number" min="1" id="SlowDays" value="90" class="form-control form-control-sm" />
             </div>
-            <div class="col-6 col-md-2">
-                <button class="btn btn-outline-primary btn-sm w-100" onclick="StockReport.Load()">Show</button>
+            <div class="col-6 col-md-3 col-xl-2">
+                <button class="btn btn-primary btn-sm w-100" onclick="StockReport.Load()">Show</button>
             </div>
-            <div class="col-12 col-md-8 small text-muted">Products with stock on hand that haven't sold in that time.</div>
+            <div class="col-12 col-xl small text-body-secondary">Products with stock on hand that haven't sold in that time.</div>
         </div>
     </div>
-    <div class="card-body" id="reportGrid" style="height: 70vh;"></div>
+    <div class="card-body app-grid p-0"><div id="reportGrid"></div></div>
 </div>
 @section Scripts {
     <script src="~/js/stockreport.js" type="text/javascript" asp-append-version="true"></script>

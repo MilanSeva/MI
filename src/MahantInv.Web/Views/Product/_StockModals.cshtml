@@ -2,7 +2,7 @@
 @* Stock dialogs used by Products/index.js (Stock class) *@
 
 <div id="AdjustStockModal" class="modal" tabindex="-1" role="dialog">
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Adjust stock — <span id="AdjustStockProductName"></span></h5>
@@ -32,7 +32,7 @@
                         </select>
                     </div>
                     <div class="col-12">
-                        <label for="AdjustStockNote" class="form-label">Note <span class="text-muted">(required for Other)</span></label>
+                        <label for="AdjustStockNote" class="form-label">Note <span class="text-body-secondary">(required for Other)</span></label>
                         <textarea id="AdjustStockNote" rows="2" maxlength="400" class="form-control form-control-sm"></textarea>
                     </div>
                 </div>
@@ -46,14 +46,14 @@
 </div>
 
 <div id="StockHistoryModal" class="modal" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-xl" role="document">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-md-down" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Stock history — <span id="StockHistoryProductName"></span></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div id="StockHistoryGrid" style="height: 60vh; width: 100%;"></div>
+                <div id="StockHistoryGrid" style="height: 60vh"></div>
             </div>
         </div>
     </div>
@@ -62,7 +62,7 @@
 @if (User.IsInRole(Roles.Admin))
 {
     <div id="ResetStockModal" class="modal" tabindex="-1" role="dialog">
-        <div class="modal-dialog" role="document">
+        <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down" role="document">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title text-danger">Reset all stock to 0</h5>
@@ -72,7 +72,7 @@
                     <div id="ResetStockErrorSection" class="text-danger mb-2"></div>
                     <p>Every product's current stock becomes <b>0</b>. Each change is recorded in stock history, and a database backup is taken first.</p>
                     <div class="mb-2">
-                        <label for="ResetStockNote" class="form-label">Note <span class="text-muted">(optional, e.g. "Year-end count 2026")</span></label>
+                        <label for="ResetStockNote" class="form-label">Note <span class="text-body-secondary">(optional, e.g. "Year-end count 2026")</span></label>
                         <input type="text" id="ResetStockNote" maxlength="400" class="form-control form-control-sm" />
                     </div>
                     <div>
@@ -80,10 +80,10 @@
                         <input type="text" id="ResetStockConfirm" autocomplete="off" class="form-control form-control-sm" />
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-danger" onclick="Stock.ResetAll(this)">Reset all stock</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" onclick="Stock.ResetAll(this)">Reset all stock</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
             </div>
         </div>
     </div>
@@ -92,14 +92,13 @@
 @* Changelog: field edits, storage/category changes and stock movements, one row per save *@
 <style>
     #ChangelogTable td { vertical-align: top; }
+    #ChangelogTable td:last-child { min-width: 180px; }
     #ChangelogTable .chg-field { color: var(--bs-secondary-color); }
-    #ChangelogTable .chg-old { color: #f1a3a3; text-decoration: line-through; text-decoration-color: rgba(241, 163, 163, .5); }
-    #ChangelogTable .chg-new { color: #9fe0a6; }
     #ChangelogTable .chg-arrow { color: var(--bs-secondary-color); margin: 0 .35rem; }
     #ChangelogTable .chg-empty { color: var(--bs-secondary-color); font-style: italic; }
 </style>
 <div id="ChangelogModal" class="modal" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-md-down" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Changelog — <span id="ChangelogProductName"></span></h5>
@@ -115,9 +114,10 @@
                         <input type="radio" class="btn-check" name="ChangelogFilter" id="ChangelogStock" value="stock">
                         <label class="btn btn-outline-secondary" for="ChangelogStock">Stock</label>
                     </div>
-                    <span class="small text-white-50 ms-auto" id="ChangelogSince"></span>
+                    <span class="small text-body-secondary ms-auto" id="ChangelogSince"></span>
                 </div>
-                <table class="table table-sm table-dark table-hover mb-0" id="ChangelogTable">
+                <div class="table-responsive">
+<table class="table table-sm table-hover mb-0" id="ChangelogTable">
                     <thead>
                         <tr>
                             <th style="width: 170px">Date &amp; time</th>
@@ -128,7 +128,8 @@
                     </thead>
                     <tbody></tbody>
                 </table>
-                <div id="ChangelogEmpty" class="text-center text-white-50 py-4 d-none">No changes recorded for this product.</div>
+                </div>
+                <div id="ChangelogEmpty" class="text-center text-body-secondary py-4 d-none">No changes recorded for this product.</div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>

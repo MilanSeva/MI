@@ -1,0 +1,29 @@
+@* <head> content shared by _Layout and _AuthLayout *@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light dark" />
+<title>@ViewData["Title"] - MI</title>
+<link rel="icon" href="~/favicon.ico" />
+@* AdminLTE's no-flash snippet: sets light/dark before first paint. adminlte.js (ColorMode) takes over after load. *@
+<script>
+    (() => {
+        const root = document.documentElement;
+        let stored = null;
+        try { stored = localStorage.getItem("lte-theme"); } catch { /* storage unavailable */ }
+        const dark = stored === "dark" || (stored !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        root.setAttribute("data-bs-theme", dark ? "dark" : "light");
+        root.style.colorScheme = dark ? "dark" : "light";
+        root.setAttribute("data-lte-theme-resolved", "");
+    })();
+</script>
+<link rel="stylesheet" href="~/lib/source-sans-3/source-sans-3.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/lib/overlayscrollbars/overlayscrollbars.min.css" asp-append-version="true" />
+@* adminlte.css already contains Bootstrap 5.3 *@
+<link rel="stylesheet" href="~/lib/adminlte/css/adminlte.min.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/lib/adminlte/css/adminlte-colors.min.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/lib/toastr/toastr.min.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/lib/select2/css/select2.min.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/lib/adminlte/css/adminlte-select2.min.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/lib/daterangepicker/daterangepicker.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />

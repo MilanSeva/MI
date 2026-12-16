@@ -1,81 +1,39 @@
-﻿@{
-    ViewData["Title"] = "Query";
+@{
+    ViewData["Title"] = "Sql Query";
 }
-
-<!-- Page Heading -->
-<div class="d-sm-flex justify-content-md-center align-self-center mb-4">
-    <h3 class="h3 mb-0 text-gray-800">
-        Sql Query
-        <button type="button" class="btn btn-outline-success float-end ms-5" title="Download Excel" onclick="Report.DownloadExcel(this)">
-            Download <i class="fa-solid fa-file-excel"></i>
-        </button>
-    </h3>
-</div>
-<div class="row">
-    <div class="col-md-2">
-        <table id="" class="table table-bordered table-sm">
-            <tr>
-                <th>Tabel Name</th>
-            </tr>
-            @foreach (var name in ViewBag.Tables)
-            {
-                <tr>
-                    <td>@name</td>
-                </tr>
-            }
-        </table>
-
-    </div>
-    <div class="col-md-10">
-        <div class="row">
-            <div class="col-md-12">
-                <form action="fa9f3be62c748689d5b041dadf4ccf9" method="post">
-                    <textarea class="form-control" name="query" id="query" rows="3">@ViewBag?.Query</textarea>
-                    <button class="btn btn-primary mt-1" id="run" onclick="Report.ApplyAGGrid()" type="button"> Run</button>
-                    <div id="resultGrid" style="width:100%;" class="ag-theme-balham mt-2"></div>
-                </form>
+<div class="row g-3 flex-fill">
+    <div class="col-12 col-lg-9 d-flex flex-column">
+        <div class="card flex-fill">
+            <div class="card-header">
+                <textarea class="form-control font-monospace" id="query" rows="3" aria-label="SQL query" autofocus>@ViewBag?.Query</textarea>
+                <div class="d-flex gap-2 mt-2">
+                    <button class="btn btn-primary btn-sm" id="run" onclick="Report.ApplyAGGrid()" type="button" title="Ctrl + Enter"><i class="bi bi-play-fill me-1"></i>Run</button>
+                    <button class="btn btn-outline-success btn-sm" onclick="Report.DownloadExcel()" type="button" title="Download Excel"><i class="bi bi-file-earmark-excel me-1"></i>Download</button>
+                </div>
             </div>
+            <div class="card-body p-0"><div id="resultGrid" style="height: 60vh"></div></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-3">
+        <div class="card">
+            <div class="card-header"><h2 class="card-title">Tables</h2></div>
+            <ul class="list-group list-group-flush small overflow-auto" style="max-height: 60vh">
+                @foreach (var name in ViewBag.Tables)
+                {
+                    <li class="list-group-item py-1">@name</li>
+                }
+            </ul>
         </div>
     </div>
 </div>
 
-@section Scripts{
-
+@section Scripts {
     <script src="~/js/report.js" asp-append-version="true"></script>
     <script>
-
-        var observe;
-        if (window.attachEvent) {
-            observe = function (element, event, handler) {
-                element.attachEvent('on' + event, handler);
-            };
-        }
-        else {
-            observe = function (element, event, handler) {
-                element.addEventListener(event, handler, false);
-            };
-        }
-        function initTextArea() {
-            var text = document.getElementById('query');
-            function resize() {
-                text.style.height = 'auto';
-                text.style.height = text.scrollHeight + 'px';
-            }
-            /* 0-timeout to get the already changed text */
-            function delayedResize() {
-                window.setTimeout(resize, 0);
-            }
-            observe(text, 'change', resize);
-            observe(text, 'cut', delayedResize);
-            observe(text, 'paste', delayedResize);
-            observe(text, 'drop', delayedResize);
-            observe(text, 'keydown', delayedResize);
-
-            resize();
-            text.focus();
-        }
-        jQuery(document).ready(async function () {
-            initTextArea();
-        });
+        // The query box grows with its text
+        const query = document.getElementById('query');
+        const fit = () => { query.style.height = 'auto'; query.style.height = query.scrollHeight + 'px'; };
+        query.addEventListener('input', fit);
+        fit();
     </script>
 }

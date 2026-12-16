@@ -1,145 +1,244 @@
-﻿/* Please see documentation at https://docs.microsoft.com/aspnet/core/client-side/bundling-and-minification
-for details on configuring this project to bundle and minify static web assets. */
+/* App styles on top of AdminLTE 4 (lib/adminlte). Colours come from Bootstrap's variables, so everything here
+   follows the light/dark mode and the skin chosen in the Theme panel. */
 
-a.navbar-brand {
-  white-space: normal;
-  text-align: center;
-  word-break: break-all;
+/* ---------- Header and menu ---------- */
+.app-header button.nav-link {
+    background: none;
+    border: 0;
 }
 
-/* Provide sufficient contrast against white background */
-a {
-  color: #0366d6;
+.sidebar-brand .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 33px;
+    height: 33px;
+    font-size: .95rem;
+    font-weight: 700;
+    border-radius: .4rem;
 }
 
-.btn-primary {
-  color: #fff;
-  background-color: #1b6ec2;
-  border-color: #1861ac;
-}
-
-.nav-pills .nav-link.active, .nav-pills .show > .nav-link {
-  color: #fff;
-  background-color: #1b6ec2;
-  border-color: #1861ac;
-}
-
-/* Sticky footer styles
--------------------------------------------------- */
-html {
-  font-size: 14px;
-}
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.border-top {
-  border-top: 1px solid var(--bs-border-color);
-}
-.border-bottom {
-  border-bottom: 1px solid var(--bs-border-color);
-}
-
-.box-shadow {
-  box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .3);
-}
-
-button.accept-policy {
-  font-size: 1rem;
-  line-height: inherit;
-}
-
-/* Sticky footer styles
--------------------------------------------------- */
-html {
-  position: relative;
-  min-height: 100%;
-}
-
-/*body {*/
-  /* Margin bottom by footer height */
-  /*margin-bottom: 60px;
-}*/
-.footer {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  white-space: nowrap;
-  line-height: 60px; /* Vertically center the text there */
-}
-
-/* Responsive layout fixes
--------------------------------------------------- */
-
-/* Keep header content (brand, bell, toggler) on one line and never let it
-   get squeezed off-screen on narrow devices. */
-.navbar > .container-fluid {
-  flex-wrap: nowrap;
-}
-
-@media (max-width: 991.98px) {
-  .navbar-collapse {
-    order: 3;
-  }
-}
-
-/* Toolbars in card headers (Purchase, Sell, Product, Party, Storage, Unit Type, etc.)
-   should wrap their action buttons instead of clipping/floating off-screen. */
-.card-header .row {
-  row-gap: .5rem;
-}
-
-@media (max-width: 767.98px) {
-  .card-header {
-    flex-wrap: wrap;
-  }
-
-  .card-header .float-end {
-    float: none !important;
-  }
-
-  .card-header .d-flex,
-  .card-header .float-end,
-  #actionsection {
-    flex-wrap: wrap;
+/* ---------- Theme panel ---------- */
+.skin-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
     gap: .5rem;
-  }
-
-  .card-header .d-flex > [style*="width"] {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
 }
 
+.skin-btn {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    align-items: center;
+    padding: .4rem;
+    font-size: .8125rem;
+    line-height: 1.2;
+    color: var(--bs-body-color);
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+}
+
+.skin-btn:hover {
+    border-color: var(--bs-secondary-color);
+}
+
+.skin-btn[aria-pressed="true"] {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 1px var(--bs-primary);
+}
+
+.skin-btn:focus-visible {
+    outline: 2px solid var(--bs-focus-ring-color);
+    outline-offset: 2px;
+}
+
+.skin-preview {
+    display: flex;
+    width: 100%;
+    height: 54px;
+    overflow: hidden;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-sm);
+}
+
+.skin-preview-sidebar {
+    flex: 0 0 30%;
+    padding: 8px 5px;
+    border-right: 1px solid var(--bs-border-color);
+}
+
+.skin-preview-sidebar i {
+    display: block;
+    height: 3px;
+    margin-bottom: 6px;
+    background: var(--bs-body-color);
+    border-radius: 2px;
+    opacity: .6;
+}
+
+.skin-preview-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    background: var(--bs-tertiary-bg);
+}
+
+.skin-preview-header {
+    height: 13px;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.skin-preview-body {
+    display: flex;
+    flex: 1;
+    gap: 4px;
+    padding: 6px;
+}
+
+.skin-preview-body b {
+    flex: 1;
+    height: 14px;
+    border-radius: 2px;
+}
+
+/* ---------- Data grids ----------
+   .app-grid fills the rest of the screen below the page's toolbar; the page itself scrolls when that gets too small. */
+.app-content:has(.app-grid),
+.app-content:has(.app-grid) > .container-fluid,
+.app-content:has(.app-grid) > .container-fluid > .card {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+}
+
+.app-grid {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 420px;
+}
+
+.app-grid > div {
+    position: absolute;
+    inset: 0;
+}
+
+.app-grid .ag-root-wrapper {
+    border: 0;
+    border-radius: 0 0 var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius);
+}
+
+.ag-cell a + a {
+    margin-left: .35rem;
+}
+
+#notificationgrid {
+    flex: 1 1 auto;
+    height: 500px;
+    min-height: 300px;
+}
+
+/* The paging bar wraps instead of being cut off on phones */
 @media (max-width: 575.98px) {
-  #actionsection button {
-    flex: 1 1 100%;
-  }
+    .ag-paging-panel {
+        flex-wrap: wrap;
+        gap: .25rem .75rem;
+        justify-content: center;
+        height: auto;
+        padding-block: .5rem;
+    }
+
+    .ag-paging-panel > * {
+        margin: 0;
+    }
 }
 
-/* Notification dropdown panel must stay within the viewport on small screens */
-@media (max-width: 575.98px) {
-  .notifications {
-    width: calc(100vw - 24px);
-    right: 12px;
-    left: auto;
-  }
+.agimg {
+    display: block;
+    width: 50px;
+    height: 50px;
+    margin: 2px;
+    border: 1px solid var(--bs-border-color);
 }
 
-/* Keep brand, bell, greeting and toggler from overflowing on very narrow phones */
-@media (max-width: 400px) {
-  .navbar-brand {
-    margin-right: .25rem;
-  }
+.agimgSpanLogo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
 
-  #logoutForm .nav-link {
-    max-width: 80px !important;
-  }
+/* Stock below its reorder level */
+.low-stock {
+    font-weight: 600;
+    color: var(--bs-danger-text-emphasis);
+}
 
-  #logoutForm .btn {
-    padding-left: .5rem;
-    padding-right: .5rem;
-  }
+/* ---------- Before / after values (changelog, audit log) ---------- */
+.value-old { color: var(--bs-danger-text-emphasis); }
+.value-new { color: var(--bs-success-text-emphasis); }
+
+/* ---------- Select2: product search results (Sell, Quick Sell, Purchase) ---------- */
+.product-result { display: flex; gap: 10px; align-items: center; }
+.product-result img { flex: none; width: 60px; height: auto; border-radius: 2px; }
+.product-result-meta { display: flex; flex-wrap: wrap; gap: 0 1em; font-size: 11px; opacity: .8; }
+
+/* ---------- Date range picker: ships light colours only ---------- */
+.daterangepicker,
+.daterangepicker .calendar-table {
+    color: var(--bs-body-color);
+    background-color: var(--bs-body-bg);
+    border-color: var(--bs-border-color);
+}
+
+.daterangepicker .calendar-table {
+    border-color: transparent;
+}
+
+.daterangepicker:before { border-bottom-color: var(--bs-border-color); }
+.daterangepicker:after { border-bottom-color: var(--bs-body-bg); }
+.daterangepicker.drop-up:before { border-top-color: var(--bs-border-color); }
+.daterangepicker.drop-up:after { border-top-color: var(--bs-body-bg); }
+
+.daterangepicker .calendar-table .next span,
+.daterangepicker .calendar-table .prev span {
+    border-color: var(--bs-body-color);
+}
+
+.daterangepicker td.off,
+.daterangepicker td.off.in-range,
+.daterangepicker td.off.start-date,
+.daterangepicker td.off.end-date {
+    color: var(--bs-secondary-color);
+    background-color: var(--bs-body-bg);
+}
+
+.daterangepicker td.in-range,
+.daterangepicker td.available:hover,
+.daterangepicker th.available:hover,
+.daterangepicker .ranges li:hover {
+    color: var(--bs-body-color);
+    background-color: var(--bs-tertiary-bg);
+}
+
+.daterangepicker td.active,
+.daterangepicker td.active:hover,
+.daterangepicker .ranges li.active {
+    color: var(--lte-primary-color, #fff);
+    background-color: var(--bs-primary);
+}
+
+.daterangepicker .drp-buttons,
+.daterangepicker .drp-calendar.left {
+    border-color: var(--bs-border-color) !important;
+}
+
+/* ---------- Dialogs ---------- */
+@media (min-width: 992px) {
+    /* Purchase form: two columns side by side need the full screen width */
+    #PlaceOrder {
+        --bs-modal-width: calc(100vw - 100px);
+    }
 }

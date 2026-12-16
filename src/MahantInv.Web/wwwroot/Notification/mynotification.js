@@ -1,5 +1,3 @@
-﻿
-let down = false;
 let notificationIds = [];
 let notificationGridAPI;
 
@@ -17,7 +15,7 @@ var notificationGridAPIOptions = {
             headerName: 'Current Stock', field: 'currentStock', filter: 'agNumberColumnFilter', headerTooltip: 'Current Stock'
         },
         {
-            headerName: 'title', field: 'title', filter: 'agTextColumnFilter', headerTooltip: 'Title'
+            headerName: 'Title', field: 'title', filter: 'agTextColumnFilter', headerTooltip: 'Title'
         },
         {
             headerName: 'Message', field: 'message', filter: 'agTextColumnFilter', headerTooltip: 'Message', minWidth:200
@@ -32,10 +30,6 @@ var notificationGridAPIOptions = {
             headerName: 'Created On', field: 'createdAt', headerTooltip: 'Created On', sort: 'desc',
             valueFormatter: params => params.value ? moment(params.value).format('DD-MMM-YYYY hh:mm A') : ''
         },
-        //{
-        //    headerName: '', field: 'id', headerTooltip: 'Action', pinned: 'right', suppressSizeToFit: true,
-        //    cellRenderer: 'actionCellRenderer',
-        //}
     ],
     defaultColDef: {
         editable: false,
@@ -51,11 +45,9 @@ var notificationGridAPIOptions = {
     animateRows: true,
     pagination: true,
     paginationPageSize: 200,
+    paginationPageSizeSelector: [50, 100, 200, 500],
     getRowId: params => {
-        return params.data.id;
-    },
-    onGridReady: function (params) {
-        notificationGridAPI.sizeColumnsToFit();
+        return String(params.data.id);
     },
     overlayLoadingTemplate:
         '<span class="ag-overlay-loading-center">Please wait while your notifications are loading</span>',
@@ -66,10 +58,6 @@ var notificationGridAPIOptions = {
 };
 
 class MyNotification {
-
-    static NotificationMessageTemplate() {
-        return ' <div class="notifications-item"> <div class="notification-text"> <h4>{title}</h4> <p>{message}</p> </div> <div class="notification-action"> <button class="btn btn-light btn-sm" onclick="MyNotification.MarkAsRead(this)" data-id="{id}">√</button> </div> </div> ';
-    }
 
     static async GetPendingORNotifiedNotifications() {
 
@@ -85,19 +73,10 @@ class MyNotification {
                         }
                     });
                 }
-                //$('#NotificationMessages').empty();
                 if (data.pendingNotificationCount > 0) {
-                    $('#NotificationPendingCount').show();
-                    $('#NotificationPendingCount').html(data.pendingNotificationCount);
+                    $('#NotificationPendingCount').removeClass('d-none').text(data.pendingNotificationCount);
                     MyNotification.MarkAsNotified();
                 }
-
-                //if (data.myNotifications.length == 0) {
-                //    $('#NotificationMessages').html('<h2>Notifications</h2><h6>Notifications will be appear here</h6>');
-                //}
-                //else {
-                //    $('#NotificationMessages').html('<h2>Notifications</h2>');
-                //    let template = MyNotification.NotificationMessageTemplate();
 
             })
             .catch(error => {
@@ -109,7 +88,6 @@ class MyNotification {
             method: 'POST',
             body: JSON.stringify(notificationIds),
             headers: {
-                //'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
         })
@@ -122,36 +100,8 @@ class MyNotification {
             });
 
     }
-    static async MarkAsRead(mthis) {
-        let id = $(mthis).data('id');
-        fetch(baseUrl + 'api/notification/read', {
-            method: 'POST',
-            body: JSON.stringify(id),
-            headers: {
-                //'Accept': 'application/json',
-                'Content-Type': 'application/json'
-            },
-        })
-            .then((response) => response.json())
-            .then(data => {
-                $(mthis).closets('.notifications-item').remove();
-            })
-            .catch(error => {
-                console.log(error);
-            });
-    }
-
-    static async ViewNotificationModal(mthis) {
+    static ViewNotificationModal() {
         $('#NotificationModal').modal('show');
-        //if (down) {
-        //    $('#NotificationMessages').css('height', '0px');
-        //    $('#NotificationMessages').css('opacity', '0');
-        //    down = false;
-        //} else {
-        //    $('#NotificationMessages').css('height', 'auto');
-        //    $('#NotificationMessages').css('opacity', '1');
-        //    down = true;
-        //}
     }
     static async DeleteBeforeDate(mthis) {
         const date = $('#NotificationDeleteBeforeDate').val();
@@ -200,21 +150,7 @@ class MyNotification {
 
     static ApplyAGGrid() {
         var gridDiv = document.querySelector('#notificationgrid');
-        //var state = localStorage.getItem("r447774316684a1d9074esdscddc7a02s23");
-        //if (state) {
-        //    notificationGridAPIOptions.initialState = JSON.parse(state);
-        //}
-        notificationGridAPI = new agGrid.createGrid(gridDiv, notificationGridAPIOptions);
-        notificationGridAPI.setGridOption("theme", agGrid.themeQuartz
-            .withParams(
-                {
-                    backgroundColor: "#1e2838",
-                    foregroundColor: "#FFFFFFCC",
-                    browserColorScheme: "dark",
-                },
-                "dark-red",
-            ));
-        document.body.dataset.agThemeMode = "dark-red";
+        notificationGridAPI = createAppGrid(gridDiv, notificationGridAPIOptions);
         notificationGridAPI.setGridOption("rowData", []);
     }
 }

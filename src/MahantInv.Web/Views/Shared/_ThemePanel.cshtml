@@ -1,0 +1,37 @@
+@* Theme settings: colour mode and AdminLTE skin, opened from the palette icon in the header (js/theme.js) *@
+@{
+    var current = ThemeSkins.Current(Context.Request);
+}
+<div class="offcanvas offcanvas-end" tabindex="-1" id="ThemePanel" aria-labelledby="ThemePanelTitle">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title" id="ThemePanelTitle"><i class="bi bi-palette me-2"></i>Theme</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <h6>Colour mode</h6>
+        @await Html.PartialAsync("_ColorModeButtons")
+        @foreach (var group in ThemeSkins.All.GroupBy(s => s.Group))
+        {
+            <h6 class="mt-4">@group.Key</h6>
+            <div class="skin-list">
+                @foreach (var skin in group)
+                {
+                    <button type="button" class="skin-btn" data-skin="@skin.Key" aria-pressed="@(skin == current ? "true" : "false")"
+                            data-header-class="@skin.HeaderClass" data-header-theme="@skin.HeaderTheme"
+                            data-sidebar-class="@skin.SidebarClass" data-sidebar-theme="@skin.SidebarTheme"
+                            data-primary="@skin.PrimaryAttribute">
+                        <span class="skin-preview" aria-hidden="true">
+                            <span class="skin-preview-sidebar @skin.SidebarClass" data-bs-theme="@skin.SidebarTheme"><i></i><i></i><i></i></span>
+                            <span class="skin-preview-main">
+                                <span class="skin-preview-header @skin.HeaderClass" data-bs-theme="@skin.HeaderTheme"></span>
+                                <span class="skin-preview-body"><b class="text-bg-@skin.AccentA"></b><b class="text-bg-@skin.AccentB"></b></span>
+                            </span>
+                        </span>
+                        <span>@skin.Name</span>
+                    </button>
+                }
+            </div>
+        }
+        <p class="form-text mt-4 mb-0">Saved in this browser only.</p>
+    </div>
+</div>

@@ -35,7 +35,7 @@ class StockReport {
                     { headerName: 'Avg / Day', field: 'avgPerDay' },
                     {
                         headerName: 'Days Left', field: 'daysLeft', valueFormatter: p => p.value == null ? 'no sales' : p.value,
-                        cellStyle: p => p.value != null && p.value <= 7 ? { color: '#ff6b6b', fontWeight: 'bold' } : null
+                        cellStyle: p => p.value != null && p.value <= 7 ? { color: 'var(--bs-danger-text-emphasis)', fontWeight: 'bold' } : null
                     },
                     { headerName: 'Bulk Name', field: 'orderBulkName' },
                     { headerName: 'Bulk Qty', field: 'orderBulkQuantity' },
@@ -94,19 +94,13 @@ class StockReport {
         $('#UsageTo').val(StockReport.#isoDate(today));
         $('#UsageFrom').val(StockReport.#isoDate(new Date(today.getFullYear(), today.getMonth() - 2, 1)));
 
-        reportGridAPI = agGrid.createGrid(document.querySelector('#reportGrid'), {
+        reportGridAPI = createAppGrid(document.querySelector('#reportGrid'), {
             columnDefs: [],
             defaultColDef: { sortable: true, resizable: true, filter: true, flex: 1, minWidth: 90 },
             pagination: true,
             paginationAutoPageSize: true,
             overlayNoRowsTemplate: '<span>Nothing to show for these settings.</span>',
-            theme: agGrid.themeQuartz.withParams({
-                backgroundColor: "#1e2838",
-                foregroundColor: "#FFFFFFCC",
-                browserColorScheme: "dark",
-            }, "dark-red"),
         });
-        document.body.dataset.agThemeMode = "dark-red";
         StockReport.Load();
     }
 }

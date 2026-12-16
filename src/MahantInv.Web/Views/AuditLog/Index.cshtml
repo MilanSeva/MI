@@ -3,56 +3,51 @@
 }
 <style>
     #AuditChanges td, #AuditChanges th { vertical-align: top; word-break: break-word; }
-    #AuditChanges .old { color: #f1a3a3; }
-    #AuditChanges .new { color: #9fe0a6; }
     .audit-meta dt { color: var(--bs-secondary-color); font-weight: 500; }
 </style>
-<div class="card bg-dark border-dark">
+<div class="card">
     <div class="card-header">
-        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
-            <h5 class="m-0 font-weight-bold text-white">Audit Log</h5>
-            <span class="text-muted small" id="AuditTotal"></span>
-        </div>
         <div class="row g-2 align-items-end">
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3 col-xl">
                 <label for="AuditFrom" class="form-label small mb-0">From</label>
                 <input type="date" id="AuditFrom" class="form-control form-control-sm" />
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3 col-xl">
                 <label for="AuditTo" class="form-label small mb-0">To</label>
                 <input type="date" id="AuditTo" class="form-control form-control-sm" />
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3 col-xl">
                 <label for="AuditUser" class="form-label small mb-0">User</label>
                 <select id="AuditUser" class="form-select form-select-sm"><option value="">All users</option></select>
             </div>
-            <div class="col-6 col-md-1">
+            <div class="col-6 col-md-3 col-xl">
                 <label for="AuditCategory" class="form-label small mb-0">Type</label>
                 <select id="AuditCategory" class="form-select form-select-sm"><option value="">All</option></select>
             </div>
-            <div class="col-6 col-md-1">
+            <div class="col-6 col-md-3 col-xl">
                 <label for="AuditAction" class="form-label small mb-0">Action</label>
                 <select id="AuditAction" class="form-select form-select-sm"><option value="">All</option></select>
             </div>
-            <div class="col-6 col-md-1">
+            <div class="col-6 col-md-3 col-xl">
                 <label for="AuditEntity" class="form-label small mb-0">Record</label>
                 <select id="AuditEntity" class="form-select form-select-sm"><option value="">All</option></select>
             </div>
-            <div class="col-12 col-md-2">
+            <div class="col-12 col-md-4 col-xl-2">
                 <label for="AuditSearch" class="form-label small mb-0">Search</label>
                 <input type="search" id="AuditSearch" class="form-control form-control-sm" placeholder="Name, value, #id…" />
             </div>
-            <div class="col-12 col-md-1 d-flex gap-1">
-                <button type="button" class="btn btn-sm btn-outline-primary w-100" onclick="AuditLog.Apply()">Apply</button>
-                <button type="button" class="btn btn-sm btn-outline-warning" onclick="AuditLog.Reset()" title="Last 7 days, no filters"><i class="bi bi-arrow-counterclockwise"></i></button>
+            <div class="col-12 col-md-2 col-xl-auto d-flex gap-1">
+                <button type="button" class="btn btn-sm btn-primary flex-fill" onclick="AuditLog.Apply()">Apply</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="AuditLog.Reset()" title="Last 7 days, no filters"><i class="bi bi-arrow-counterclockwise"></i></button>
             </div>
         </div>
+        <div class="text-body-secondary small mt-2" id="AuditTotal"></div>
     </div>
-    <div class="card-body" id="auditgrid"></div>
+    <div class="card-body app-grid p-0"><div id="auditgrid"></div></div>
 </div>
 
 <div id="AuditDetail" class="modal" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="AuditDetailTitle"></h5>
@@ -68,7 +63,7 @@
                 </dl>
                 <div id="AuditChangesSection">
                     <h6>Changes</h6>
-                    <table class="table table-sm table-dark table-bordered" id="AuditChanges">
+                    <table class="table table-sm table-bordered" id="AuditChanges">
                         <thead><tr><th style="width: 30%">Field</th><th style="width: 35%">Before</th><th style="width: 35%">After</th></tr></thead>
                         <tbody></tbody>
                     </table>

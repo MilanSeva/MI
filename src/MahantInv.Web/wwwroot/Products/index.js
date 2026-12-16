@@ -1,4 +1,4 @@
-﻿let productGridAPI;
+let productGridAPI;
 let defaultFilters;
 function ActionCellRenderer() { }
 
@@ -16,10 +16,10 @@ ActionCellRenderer.prototype.init = function (params) {
         }
     }
     else {
-        btn += '<span class="badge badge-dark">Deleted</span>';
+        btn += '<span class="badge text-bg-secondary">Deleted</span>';
     }
     btn += ' <a href="#" class="link-info" onclick="Stock.OpenHistory(this); return false;" data-id="' + params.data.id + '" title="Stock history"><i class="bi bi-clock-history fs-6"></i></a>';
-    btn += ' <a href="#" class="link-light" onclick="Changelog.Open(this); return false;" data-id="' + params.data.id + '" title="Changelog"><i class="bi bi-journal-text fs-6"></i></a>';
+    btn += ' <a href="#" class="link-secondary" onclick="Changelog.Open(this); return false;" data-id="' + params.data.id + '" title="Changelog"><i class="bi bi-journal-text fs-6"></i></a>';
     this.eGui.innerHTML = btn;
 }
 
@@ -45,7 +45,6 @@ function handleFileChange(event, rowId) {
         $('#message').html('<p style="color: red;">Invalid file type. Only JPG, PNG, and GIF are allowed.</p>');
         return;
     }
-
 
     // Create FormData for uploading the file
     let formData = new FormData();
@@ -107,13 +106,8 @@ ImageCellRenderer.prototype.init = function (params) {
 ImageCellRenderer.prototype.getGui = function () {
     return this.eGui;
 }
-function onCellClickedEvent(params) {
-    $('#ProductUsageSelect').val(params.data.id);
-    $('#ProductUsageSelect').trigger('change');
-    //$('#UsageQuantity').focus();
-}
 const stockClassRules = {
-    'sick-days-warning': (params) => params.data.currentStock < params.data.reorderLevel
+    'low-stock': (params) => params.data.currentStock < params.data.reorderLevel
 };
 
 // Extra Current Stock filter options that compare stock with the row's own reorder level.
@@ -155,7 +149,7 @@ var productGridAPIOptions = {
     // define grid columns
     columnDefs: [
         {
-            headerName: 'Img', field: 'picturePath', headerTooltip: 'Image', cellRenderer: "imageCellRenderer"
+            headerName: 'Img', field: 'picturePath', headerTooltip: 'Image', cellRenderer: "imageCellRenderer", minWidth: 66, maxWidth: 110
         },
         {
             headerName: 'Name', field: 'name', wrapText: false, filter: 'agTextColumnFilter', headerTooltip: 'Name', editable: true
@@ -219,12 +213,6 @@ var productGridAPIOptions = {
             cellRenderer: 'actionCellRenderer',
         }
     ],
-    //sideBar: { toolPanels: ['columns', 'filters'] },
-    //rowClassRules: {
-    //    'sick-days-warning': function (params) {
-    //        return params.data.currentStock < params.data.reorderLevel;
-    //    },
-    //},
     defaultColDef: {
         editable: false,
         sortable: true,
@@ -237,22 +225,17 @@ var productGridAPIOptions = {
     },
     getRowStyle: params => {
         if (params.node.data.enabled == false) {
-            return { background: '#2C2C2C' };
+            return { background: 'var(--bs-secondary-bg)' };
         }
     },
     onCellValueChanged: onCellValueChanged,
     animateRows: true,
-    //rowSelection: {
-    //    mode: 'singleRow',
-    //},
     pagination: true,
-    //paginationAutoPageSize: true,
     paginationPageSize: 200,
-    onCellClicked: onCellClickedEvent,
+    paginationPageSizeSelector: [50, 100, 200, 500],
     getRowId: params => {
-        return params.data.id;
+        return String(params.data.id);
     },
-    //suppressContextMenu: true,
     components: {
         actionCellRenderer: ActionCellRenderer,
         imageCellRenderer: ImageCellRenderer
@@ -261,14 +244,7 @@ var productGridAPIOptions = {
         type: 'fitCellContents'
     },
     onGridReady: function (params) {
-        //productGridAPI.sizeColumnsToFit();
         productGridAPI.autoSizeAllColumns();
-        //const allColumnIds = [];
-        //productGridAPIOptions.columnApi.getAllColumns().forEach((column) => {
-        //    if (column.colId != 'id')
-        //        allColumnIds.push(column.colId);
-        //});
-        //productGridAPIOptions.columnApi.autoSizeColumns(allColumnIds, false);
     },
     onStateUpdated: onStateUpdated,
     overlayLoadingTemplate:
@@ -325,14 +301,9 @@ function onCellValueChanged(event) {
 
 // ✅ Helper function that restores value without retriggering AG Grid event
 function restoreOldValue(rowNode, field, oldValue) {
-    // Option 1 (recommended): directly mutate data and refresh
     rowNode.data[field] = oldValue;
     productGridAPI.refreshCells({ rowNodes: [rowNode], columns: [field] });
-
-    // Option 2 (if transaction is preferred)
-    // productGridAPI.applyTransactionAsync({ update: [rowNode.data] });
 }
-
 
 function onStateUpdated(event) {
     var state = productGridAPI.getState();
@@ -351,19 +322,10 @@ class Product {
         this.ReorderLevel = ReorderLevel;
         this.IsDisposable = IsDisposable;
         this.Company = Common.ParseValue(Company);
-        //this.StorageId = StorageId;
         this.StorageNames = StorageNames;
         this.CategoryNames = CategoryNames || [];
     }
 }
-class ProductUsageModel {
-    constructor(ProductId, Quantity, Buyer) {
-        this.ProductId = ProductId;
-        this.Quantity = Quantity
-        this.Buyer = Buyer;
-    }
-}
-
 class Common {
 
     static ParseValue(val) {
@@ -371,9 +333,6 @@ class Common {
         if (val == '') return null;
         return val.trim();
     }
-    static calcDataTableHeight(decreaseTableHeight) {
-        return ($(window).innerHeight() - 150) - decreaseTableHeight;
-    };
 
     static OpenModal(mthis) {
         let id = $(mthis).data('id');
@@ -399,7 +358,6 @@ class Common {
             fetch(baseUrl + 'api/product/delete/' + id, {
                 method: 'DELETE',
                 headers: {
-                    //'Accept': 'application/json',
                     'Content-Type': 'application/json'
                 },
             }).then(response => { return response.json() })
@@ -430,31 +388,16 @@ class Common {
         }
         // Inline editing needs Product.Edit
         if (!Perm.has('Product.Edit')) productGridAPIOptions.columnDefs.forEach(c => c.editable = false);
-        productGridAPI = new agGrid.createGrid(gridDiv, productGridAPIOptions);
-        productGridAPI.setGridOption("theme", agGrid.themeQuartz
-            .withParams(
-                {
-                    backgroundColor: "#1e2838",
-                    foregroundColor: "#FFFFFFCC",
-                    browserColorScheme: "dark",
-                },
-                "dark-red",
-            ));
-        document.body.dataset.agThemeMode = "dark-red";
+        productGridAPI = createAppGrid(gridDiv, productGridAPIOptions);
 
         fetch(baseUrl + 'api/products')
             .then((response) => response.json())
             .then(data => {
-                //productGridAPI.setRowData(data);
                 productGridAPI.setGridOption("rowData", data);
                 Common.InitSelect2();
             })
             .catch(error => {
                 productGridAPI.setGridOption("rowData", []);
-                //productGridAPI.setRowData([])
-                //toastr.error(error, '', {
-                //    positionClass: 'toast-top-center'
-                //});
             });
 
     }
@@ -548,12 +491,6 @@ class Common {
                 if (state.filter && state.filter.filterModel) {
                     productGridAPI.setFilterModel(state.filter.filterModel);
                 }
-
-                // 4. Apply Pagination
-                //if (state.pagination) {
-                //    productGridAPI.paginationSetPageSize(state.pagination.pageSize || 100);
-                //    productGridAPI.paginationGoToPage(state.pagination.page || 0);
-                //}
             }
         }
         else {
@@ -568,7 +505,6 @@ class Common {
         $('#GujaratiName').val(model.GujaratiName);
         $('#Description').val(model.Description);
         $('#Size').val(model.Size);
-        //$('#OrderBulkName').val(model.OrderBulkName);
         $('#OrderBulkQuantity').val(model.OrderBulkQuantity);
         $('#UnitTypeCode').val(model.UnitTypeCode);
         $('#ReorderLevel').val(model.ReorderLevel);
@@ -593,7 +529,6 @@ class Common {
     }
 
     static init() {
-        $('#productsdata').height(Common.calcDataTableHeight(27));
         // Typing an English name fills the Gujarati name and vice versa (see js/transliterate.js)
         initNameTransliteration($('#AddEditProduct'), '#Name', '#GujaratiName');
     }
@@ -619,7 +554,6 @@ class Common {
             method: 'POST',
             body: JSON.stringify(product),
             headers: {
-                //'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
         }).then(response => { return response.json() });
@@ -645,7 +579,6 @@ class Common {
             }
             let rowNode = productGridAPI.getRowNode(response.data.id);
             productGridAPI.flashCells({ rowNodes: [rowNode] });
-            $("#ProductUsageSelect").select2('destroy').empty();
             setTimeout(function () {
                 Common.InitSelect2();
             }, 1000);
@@ -655,7 +588,6 @@ class Common {
         await fetch(baseUrl + 'api/product/byid/' + id, {
             method: 'GET',
             headers: {
-                //'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
         }).then(response => { return response.json() })
@@ -668,93 +600,22 @@ class Common {
             });
     }
 
-    static BindSelectData() {
-        var result = [];
-        result.push({ id: '', text: '' });
-        //productGridAPI.setGridOption("rows", data);
-        productGridAPI.forEachNode((rowNode, index) => {
-            result.push({ id: rowNode.data.id, text: rowNode.data.name });
-        });
-        return result;
-    }
     static async InitSelect2() {
-        $('#ProductUsageSelect').select2({
-            placeholder: 'Search Product',
-            //minimumInputLength: 1,
-            //maximumSelectionLength: 1,
-            //minimumResultsForSearch: 10,
-            theme: "bootstrap4",
-            data: Common.BindSelectData(),
-            closeOnSelect: true,
-            //allowClear: true
-        });
-        $('#BuyersSelect').select2({
-            placeholder: 'Search Buyer',
-            theme: "bootstrap4",
-            closeOnSelect: true,
-            tags: true
-        });
         $('#StorageNames').select2({
             dropdownParent: $('#AddEditProduct'),
             placeholder: 'Search Storage',
-            //theme: "bootstrap4",
             closeOnSelect: true,
             tags: true
         });
         $('#OrderBulkName').select2({
             dropdownParent: $('#AddEditProduct'),
             placeholder: 'Search OrderBulkName',
-            //theme: "bootstrap4",
             closeOnSelect: true,
             tags: true,
             maximumSelectionLength: 1
         });
         initCategorySelect2($('#CategoryNames'), $('#AddEditProduct'));
 
-        //$(document).on('select2:open', () => {
-        //    document.querySelector('.select2-search__field').focus();
-        //});
-
-    }
-
-    static async UseProduct(mthis) {
-        let productId = $('#ProductUsageSelect').val();
-        let quantity = $('#UsageQuantity').val();
-        let Buyer = $('#BuyersSelect').val();
-        var productUsageModel = new ProductUsageModel(productId[0], quantity, Buyer);
-        var response = await fetch(baseUrl + 'api/product/usage', {
-            method: 'POST',
-            body: JSON.stringify(productUsageModel),
-            headers: {
-                'Accept': 'application/json',
-                'Content-Type': 'application/json'
-            },
-        }).then(response => { return response.json() });
-        if (response.status > 399 && response.status < 500) {
-            if (response != null) {
-                var errorHtml = "";
-                $.each(response.errors, function (index, element) {
-                    errorHtml += element[0] + '.';
-                });
-                toastr.error(errorHtml, '', { positionClass: 'toast-top-center' });
-            }
-        }
-        if (response.success) {
-            toastr.success("Saved", '', { positionClass: 'toast-top-center' });
-            productGridAPI.applyTransaction({ update: [response.data] });
-            let rowNode = productGridAPI.getRowNode(response.data.id);
-            productGridAPI.flashCells({ rowNodes: [rowNode] });
-
-            $('#ProductUsageSelect').val('').trigger('change');
-            $('#UsageQuantity').val('');
-            $('#BuyersSelect').val('').trigger('change');
-            $('#ProductUsageSelect').select2('open');
-            $('.select2-search__field').focus();
-        }
-        if (response.success == false) {
-
-            toastr.error(response.errors, '', { positionClass: 'toast-top-center' });
-        }
     }
 
     static async ExportToExcel() {
@@ -913,7 +774,7 @@ class Stock {
 
     static async #loadHistory(productId) {
         if (!stockHistoryGridAPI) {
-            stockHistoryGridAPI = agGrid.createGrid(document.querySelector('#StockHistoryGrid'), {
+            stockHistoryGridAPI = createAppGrid(document.querySelector('#StockHistoryGrid'), {
                 columnDefs: [
                     {
                         headerName: 'Date', field: 'modifiedAt', minWidth: 160, sort: 'desc',
@@ -922,7 +783,7 @@ class Stock {
                     {
                         headerName: 'Change', field: 'change', minWidth: 90,
                         valueFormatter: p => p.value == null ? '' : (p.value > 0 ? '+' : '') + Math.round(p.value * 100) / 100,
-                        cellStyle: p => p.value == null ? null : { color: p.value < 0 ? '#ff6b6b' : '#51cf66' }
+                        cellStyle: p => p.value == null ? null : { color: p.value < 0 ? 'var(--bs-danger-text-emphasis)' : 'var(--bs-success-text-emphasis)' }
                     },
                     { headerName: 'Balance', field: 'balance', minWidth: 90, valueFormatter: p => p.value == null ? '' : Math.round(p.value * 100) / 100 },
                     { headerName: 'Description', field: 'description', flex: 2, minWidth: 200, wrapText: true, autoHeight: true },
@@ -930,11 +791,6 @@ class Stock {
                 ],
                 defaultColDef: { sortable: true, resizable: true, filter: true, flex: 1 },
                 overlayNoRowsTemplate: '<span>No stock history for this product.</span>',
-                theme: agGrid.themeQuartz.withParams({
-                    backgroundColor: "#1e2838",
-                    foregroundColor: "#FFFFFFCC",
-                    browserColorScheme: "dark",
-                }, "dark-red"),
             });
         }
         stockHistoryGridAPI.setGridOption('rowData', []);
@@ -1008,13 +864,13 @@ jQuery(document).ready(function () {
 // Changelog dialog (Views/Product/_StockModals.cshtml): one row per save, every change as "field: old ⇒ new"
 class Changelog {
     static entries = [];
-    static KIND_BADGE = { Created: 'bg-success', Updated: 'bg-primary', Deleted: 'bg-danger', Restored: 'bg-info text-dark', Stock: 'bg-warning text-dark' };
+    static KIND_BADGE = { Created: 'bg-success', Updated: 'bg-primary', Deleted: 'bg-danger', Restored: 'bg-info text-dark', Stock: 'text-bg-warning' };
 
     static async Open(mthis) {
         const id = $(mthis).data('id');
         const row = productGridAPI.getRowNode(String(id)) || productGridAPI.getRowNode(id);
         $('#ChangelogProductName').text(row ? row.data.name : '#' + id);
-        $('#ChangelogTable tbody').empty().append($('<tr>').append($('<td colspan="4" class="text-center text-white-50">').text('Loading…')));
+        $('#ChangelogTable tbody').empty().append($('<tr>').append($('<td colspan="4" class="text-center text-body-secondary">').text('Loading…')));
         $('#ChangelogEmpty').addClass('d-none');
         $('#ChangelogSince').text('');
         $('#ChangelogAll').prop('checked', true);
@@ -1046,20 +902,20 @@ class Changelog {
         $('#ChangelogEmpty').toggleClass('d-none', rows.length > 0);
         rows.forEach(e => {
             const changes = $('<td>');
-            if (e.note) changes.append($('<div class="small text-white-50 mb-1">').text(e.note));
+            if (e.note) changes.append($('<div class="small text-body-secondary mb-1">').text(e.note));
             if (e.changes.length === 0) changes.append($('<span class="chg-empty">').text(e.kind === 'Deleted' ? 'Product deleted' : 'No field details'));
             e.changes.forEach(c => {
                 const line = $('<div>').append($('<span class="chg-field">').text(c.field + ': '));
                 // A created product has only new values: show them without an arrow
                 if (e.kind !== 'Created' || c.field === 'Stock') {
-                    line.append(c.old == null || c.old === '' ? $('<span class="chg-empty">').text('(empty)') : $('<span class="chg-old">').text(c.old));
+                    line.append(c.old == null || c.old === '' ? $('<span class="chg-empty">').text('(empty)') : $('<span class="value-old">').text(c.old));
                     line.append($('<span class="chg-arrow">').text('⇒'));
                 }
-                line.append(c.new == null || c.new === '' ? $('<span class="chg-empty">').text('(empty)') : $('<span class="chg-new">').text(c.new));
+                line.append(c.new == null || c.new === '' ? $('<span class="chg-empty">').text('(empty)') : $('<span class="value-new">').text(c.new));
                 changes.append(line);
             });
             body.append($('<tr>')
-                .append($('<td class="text-nowrap">').text(e.timestamp ? moment.utc(e.timestamp).local().format('DD-MMM-YYYY hh:mm:ss A') : '—'))
+                .append($('<td style="min-width: 110px">').text(e.timestamp ? moment.utc(e.timestamp).local().format('DD-MMM-YYYY hh:mm:ss A') : '—'))
                 .append($('<td>').text(e.user || '—'))
                 .append($('<td>').append($('<span>').addClass('badge ' + (Changelog.KIND_BADGE[e.kind] || 'bg-secondary')).text(e.kind)))
                 .append(changes));

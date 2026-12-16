@@ -1,93 +1,66 @@
-﻿@{
+@{
     ViewData["Title"] = "Products";
 }
-<style>
-    .sick-days-warning {
-        color: red !important;
-    }
-</style>
-<div class="card bg-dark border-dark">
-    <div class="card-header d-flex flex-wrap gap-3 justify-content-between align-items-center">
-        <!-- Left Section -->
-        <h5 class="m-0 font-weight-bold text-white">Products</h5>
-
-        <!-- Center Section: Dropdown -->
-        <div class="d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0" style="max-width: 350px;">
-            <select id="defaultFilterSelect" class="form-select form-select-sm bg-dark text-white border-light" data-bs-toggle="tooltip" title="Default Filter" onchange="Common.ApplyFilter(this)">
-                <option value="">Default Filter</option>
-            </select>
-
-            <button class="btn btn-outline-info btn-sm text-nowrap" onclick="Common.OpenFilterModal()">Save</button>
-            @* Disabled while "Default Filter" is selected; enabled by Common.UpdateDeleteFilterButton *@
-            <button id="deleteFilterBtn" class="btn btn-outline-danger btn-sm text-nowrap" onclick="Common.DeleteFilter()" title="Delete selected filter" disabled>Delete</button>
-        </div>
-
-        <!-- Right Section -->
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-            <div class="input-group">
-                <span class="input-group-text bg-dark border-light text-white">
-                    <i class="bi bi-search"></i>
-                </span>
-                <input type="text" class="form-control form-control-sm bg-dark text-white" placeholder="Search..." onkeyup="Common.Search(this)">
+<div class="card">
+    <div class="card-header">
+        <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-5 col-xl-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" class="form-control" placeholder="Search..." aria-label="Search products" oninput="Common.Search(this)">
+                </div>
             </div>
-            <button class="btn btn-outline-warning btn-sm text-nowrap" onclick="Common.ResetGrid()">Reset</button>
-            @* Export was hidden from view-only users before permissions existed; it stays with those who can change products *@
-            @if (User.HasAnyPermission(Permissions.Product.Add, Permissions.Product.Edit))
-            {
-                <button class="btn btn-outline-success btn-sm text-nowrap" onclick="Common.ExportToExcel()">Export</button>
-            }
-            @if (User.HasPermission(Permissions.Product.Add))
-            {
-                <button class="btn btn-outline-primary btn-sm text-nowrap" onclick="Common.OpenModal(this)" data-id="0" data-target="AddEditProduct">New</button>
-            }
-            @if (User.IsInRole(MahantInv.Web.Infrastructure.Utility.Meta.Roles.Admin))
-            {
-                <button class="btn btn-outline-danger btn-sm text-nowrap" onclick="Stock.OpenReset()" title="Set every product's stock to 0">Reset all stock</button>
-            }
+            <div class="col-12 col-md-7 col-xl-4">
+                <div class="input-group input-group-sm">
+                    <select id="defaultFilterSelect" class="form-select" title="Saved filters" aria-label="Saved filters" onchange="Common.ApplyFilter(this)">
+                        <option value="">Default Filter</option>
+                    </select>
+                    <button class="btn btn-outline-secondary" onclick="Common.OpenFilterModal()" title="Save the grid's current filter">Save</button>
+                    @* Disabled while "Default Filter" is selected; enabled by Common.UpdateDeleteFilterButton *@
+                    <button id="deleteFilterBtn" class="btn btn-outline-danger" onclick="Common.DeleteFilter()" title="Delete selected filter" disabled>Delete</button>
+                </div>
+            </div>
+            <div class="col-12 col-xl-5 d-flex flex-wrap gap-2 justify-content-xl-end">
+                @if (User.IsInRole(Meta.Roles.Admin))
+                {
+                    <button class="btn btn-outline-danger btn-sm" onclick="Stock.OpenReset()" title="Set every product's stock to 0">Reset all stock</button>
+                }
+                <button class="btn btn-outline-secondary btn-sm" onclick="Common.ResetGrid()" title="Reset columns, sorting and filters"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
+                @* Export was hidden from view-only users before permissions existed; it stays with those who can change products *@
+                @if (User.HasAnyPermission(Permissions.Product.Add, Permissions.Product.Edit))
+                {
+                    <button class="btn btn-outline-success btn-sm" onclick="Common.ExportToExcel()"><i class="bi bi-file-earmark-excel me-1"></i>Export</button>
+                }
+                @if (User.HasPermission(Permissions.Product.Add))
+                {
+                    <button class="btn btn-primary btn-sm" onclick="Common.OpenModal(this)" data-id="0" data-target="AddEditProduct"><i class="bi bi-plus-lg me-1"></i>New</button>
+                }
+            </div>
         </div>
     </div>
-    @* <div class="card-header">
-        <span class="font-weight-bold text-white">Products</span>
-        <span>
-            <input type="text" class="form-control form-control-sm bg-dark text-white" id="search" placeholder="Search" onkeyup="Common.Search(this)">
-        </span>
-        <span class="float-end">
-            <button class="btn btn-outline-warning btn-sm" type="button" onclick="Common.ResetGrid()">
-                <span>Reset Grid</span>
-            </button>
-            <button class="btn btn-outline-success btn-sm" type="button" onclick="Common.ExportToExcel()">
-                <span>Export to Excel</span>
-            </button>
-            <button class="btn btn-outline-primary btn-sm" type="button" onclick="Common.OpenModal(this)" data-id="0" data-target="AddEditProduct">
-                <span>New</span>
-            </button>
-        </span>
-    </div> *@
-    <div class="card-body" id="productsdata">
-    </div>
+    <div class="card-body app-grid p-0"><div id="productsdata"></div></div>
 </div>
 @await Html.PartialAsync("_AddEditProduct", new MahantInv.Web.Infrastructure.Dtos.Product.ProductCreateDto())
 @await Html.PartialAsync("_StockModals")
 <div id="SaveFilterModal" class="modal" tabindex="-1" role="dialog">
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="SaveFilterModalTitle">Save Filter</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div id="DefaultFilterErrorSection" class="text-danger"></div>
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="filterName">Name</label>
+                        <div class="mb-3">
+                            <label for="filterName" class="form-label">Name</label>
                             <input type="text" id="filterName" name="filterName" class="form-control form-control-sm" placeholder="Name" />
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="Description">Description</label>
+                        <div class="mb-3">
+                            <label for="filterDescription" class="form-label">Description</label>
                             <textarea rows="3" id="filterDescription" name="filterDescription" class="form-control form-control-sm" placeholder="Description"></textarea>
                         </div>
                     </div>

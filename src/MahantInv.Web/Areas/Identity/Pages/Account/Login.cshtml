@@ -1,61 +1,39 @@
-﻿ @page
+@page
 @model LoginModel
 
 @{
     ViewData["Title"] = "Log in";
 }
-
-<br />
-<div class="row">
-    <div class="col-md-4 col-sm-12 offset-md-4 offset-sm-0">
-        <form id="account" method="post">
-            <div class="card shadow">
-                <div class="card-header">
-                    <h2 class="card-title">Log In</h2>
-                    <h5 class="card-subtitle mb-2 text-body-secondary">Use a local account to log in.</h5>
+<form id="account" method="post">
+    <div class="card">
+        <div class="card-body login-card-body">
+            <p class="login-box-msg">Use a local account to log in.</p>
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <div class="mb-3">
+                <label asp-for="Input.Email" class="form-label"></label>
+                <div class="input-group">
+                    <input asp-for="Input.Email" class="form-control" autocomplete="username" autofocus />
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
                 </div>
-                <div class="card-body">
-                    <div asp-validation-summary="All" class="text-danger"></div>
-                    <div class="form-group">
-                        <label asp-for="Input.Email"></label>
-                        <input asp-for="Input.Email" class="form-control form-control-sm" />
-                        <span asp-validation-for="Input.Email" class="text-danger"></span>
-                    </div>
-                    <div class="form-group">
-                        <label asp-for="Input.Password"></label>
-                        <input asp-for="Input.Password" class="form-control form-control-sm" />
-                        <span asp-validation-for="Input.Password" class="text-danger"></span>
-                    </div>
-                    <div class="form-group">
-                        <div class="checkbox">
-                            <label asp-for="Input.RememberMe">
-                                <input asp-for="Input.RememberMe" />
-                                @Html.DisplayNameFor(m => m.Input.RememberMe)
-                            </label>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <input type="hidden" asp-for="Input.gRecaptchaResponse">
-                    </div>
-                </div>
-                <div class="card-footer">
-                    <div class="form-group">
-                        <button type="submit" id="loginButton" class="btn btn-success">Log in</button>
-                    </div>
-                    @* <div class="form-group">
-
-                             <p>
-                                <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Register as a new user</a>
-                            </p>
-                        </div> *@
-                </div>
+                <span asp-validation-for="Input.Email" class="text-danger small"></span>
             </div>
-
-        </form>
+            <div class="mb-3">
+                <label asp-for="Input.Password" class="form-label"></label>
+                <div class="input-group">
+                    <input asp-for="Input.Password" class="form-control" autocomplete="current-password" />
+                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                </div>
+                <span asp-validation-for="Input.Password" class="text-danger small"></span>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="Input.RememberMe" class="form-check-input" />
+                <label asp-for="Input.RememberMe" class="form-check-label"></label>
+            </div>
+            <input type="hidden" asp-for="Input.gRecaptchaResponse">
+            <button type="submit" id="loginButton" class="btn btn-primary w-100">Log in</button>
+        </div>
     </div>
-
-</div>
-
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

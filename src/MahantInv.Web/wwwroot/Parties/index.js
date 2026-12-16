@@ -1,4 +1,4 @@
-﻿let partyGridAPI;
+let partyGridAPI;
 function ActionCellRenderer() { }
 
 ActionCellRenderer.prototype.init = function (params) {
@@ -36,9 +36,8 @@ var partyGridOptions = {
             cellRenderer: 'actionCellRenderer',
         }
     ],
-    //sideBar: { toolPanels: ['columns', 'filters'] },
     rowClassRules: {
-        'sick-days-warning': function (params) {
+        'low-stock': function (params) {
             return params.data.currentStock < params.data.reorderLevel;
         },
     },
@@ -59,7 +58,7 @@ var partyGridOptions = {
         marryChildren: true
     },
     getRowId: params => {
-        return params.data.id;
+        return String(params.data.id);
     },
     suppressContextMenu: true,
     components: {
@@ -67,21 +66,14 @@ var partyGridOptions = {
     },
     onGridReady: function (params) {
         partyGridAPI.sizeColumnsToFit();
-        //const allColumnIds = [];
-        //partyGridOptions.columnApi.getAllColumns().forEach((column) => {
-        //    if (column.colId != 'id')
-        //        allColumnIds.push(column.colId);
-        //});
-        //partyGridOptions.columnApi.autoSizeColumns(allColumnIds, false);
     },
     overlayLoadingTemplate:
-        '<span class="ag-overlay-loading-center">Please wait while your perties are loading</span>',
+        '<span class="ag-overlay-loading-center">Please wait while your parties are loading</span>',
     overlayNoRowsTemplate:
         `<div class="text-center">
-                <h5 class="text-center"><b>Parties will be appear here.</b></h5>
+                <h5 class="text-center"><b>Parties will appear here.</b></h5>
             </div>`
 };
-
 
 class Party {
     constructor(Id, Name, Type, CategoryId, City, Country) {
@@ -101,9 +93,6 @@ class Common {
         if (val == '') return null;
         return val.trim();
     }
-    static calcDataTableHeight(decreaseTableHeight) {
-        return ($(window).innerHeight() - 150) - decreaseTableHeight;
-    };
 
     static OpenModal(mthis) {
         let id = $(mthis).data('id');
@@ -122,17 +111,7 @@ class Common {
     static ApplyAGGrid() {
 
         var gridDiv = document.querySelector('#partiesdata');
-        partyGridAPI = new agGrid.createGrid(gridDiv, partyGridOptions);
-        partyGridAPI.setGridOption("theme", agGrid.themeQuartz
-            .withParams(
-                {
-                    backgroundColor: "#1e2838",
-                    foregroundColor: "#FFFFFFCC",
-                    browserColorScheme: "dark",
-                },
-                "dark-red",
-            ));
-        document.body.dataset.agThemeMode = "dark-red";
+        partyGridAPI = createAppGrid(gridDiv, partyGridOptions);
         fetch(baseUrl + 'api/parties')
             .then((response) => response.json())
             .then(data => {
@@ -141,9 +120,6 @@ class Common {
             })
             .catch(error => {
                 partyGridAPI.setGridOption("rowData", []);
-                //toastr.error(error, '', {
-                //    positionClass: 'toast-top-center'
-                //});
             });
 
     }
@@ -159,7 +135,6 @@ class Common {
     }
 
     static init() {
-        $('#partiesdata').height(Common.calcDataTableHeight(27));
     }
 
     static async SaveParty(mthis) {
@@ -176,7 +151,6 @@ class Common {
             method: 'POST',
             body: JSON.stringify(party),
             headers: {
-                //'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
         }).then(response => { return response.json() });
@@ -217,7 +191,6 @@ class Common {
         await fetch(baseUrl + 'api/party/byid/' + id, {
             method: 'GET',
             headers: {
-                //'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
         }).then(response => { return response.json() })
@@ -239,11 +212,9 @@ class Common {
         $('#Country').select2({
             placeholder: 'Search Country',
             data: Common.BindSelectData(),
-            theme: "bootstrap4",
             dropdownParent: $("#AddEditParty")
         });
     }
-
 
 }
 

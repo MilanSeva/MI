@@ -1,47 +1,26 @@
-﻿@{
+@{
     ViewData["Title"] = "Orders";
 }
-<style>
-    .sick-days-warning {
-        color: red !important;
-    }
-</style>
-<div class="card bg-dark border-dark">
+<div class="card">
     <div class="card-header">
-        <div class="row g-3 align-items-center">
-            <div class="col-12 col-md-4 col-lg-4">
-                <span class="font-weight-bold text-white">Orders</span>
-            </div>
-            <div class="col-12 col-md-4">
-                <div class="row align-items-center g-2">
-                    <div class="col-auto">
-                        <label for="ordersdaterange" class="col-form-label text-white">Order Date</label>
-                    </div>
-                    <div class="col-auto">
-                        <input type="text" class="form-control form-control-sm" id="ordersdaterange" />
-                    </div>
+        <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-6 col-xl-4">
+                <div class="input-group input-group-sm">
+                    <label for="ordersdaterange" class="input-group-text">Order Date</label>
+                    <input type="text" class="form-control" id="ordersdaterange" inputmode="none" />
                 </div>
             </div>
-            <div class="col-12 col-md-4">
-                <div class="d-flex flex-wrap gap-2 justify-content-start justify-content-md-end">
-                    <button class="btn btn-outline-warning btn-sm" type="button" onclick="Common.ResetGrid()">
-                        <span>Reset Grid</span>
-                    </button>
-                    <button class="btn btn-outline-success btn-sm" type="button" onclick="Common.ExportToExcel()">
-                        <span>Export to Excel</span>
-                    </button>
-            @if (User.HasPermission(Permissions.Purchase.Add))
-            {
-                    <button class="btn btn-outline-primary btn-sm" id="NewOrderBtn" type="button" onclick="Common.OpenModal(this)" data-id="0" data-target="PlaceOrder">
-                        <span>New</span>
-                    </button>
-            }
-                </div>
+            <div class="col-12 col-md-6 col-xl-8 d-flex flex-wrap gap-2 justify-content-md-end">
+                <button class="btn btn-outline-secondary btn-sm" type="button" onclick="Common.ResetGrid()" title="Reset columns, sorting and filters"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
+                <button class="btn btn-outline-success btn-sm" type="button" onclick="Common.ExportToExcel()"><i class="bi bi-file-earmark-excel me-1"></i>Export</button>
+                @if (User.HasPermission(Permissions.Purchase.Add))
+                {
+                    <button class="btn btn-primary btn-sm" id="NewOrderBtn" type="button" onclick="Common.OpenModal(this)" data-id="0" data-target="PlaceOrder"><i class="bi bi-plus-lg me-1"></i>New</button>
+                }
             </div>
         </div>
     </div>
-    <div class="card-body ag-theme-balham-auto-dark" id="ordersdata">
-    </div>
+    <div class="card-body app-grid p-0"><div id="ordersdata"></div></div>
 </div>
 
 <table id="OrderTransactionBodyTemplate" style="display:none;">
@@ -51,15 +30,14 @@
             <td>{PaymentType}</td>
             <td>{Amount}</td>
             <td>{PaymentDate}</td>
-            <td>
-                <button type="button" class="btn btn-sm btn-outline-primary" onclick="Common.EditOrderTransaction(this)">Edit</button>
-                <button type="button" class="btn btn-sm btn-outline-danger" onclick="Common.DeleteOrderTransaction(this)">Delete</button>
+            <td class="text-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="Common.EditOrderTransaction(this)" title="Edit" aria-label="Edit"><i class="bi bi-pencil"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="Common.DeleteOrderTransaction(this)" title="Delete" aria-label="Delete"><i class="bi bi-trash3"></i></button>
             </td>
         </tr>
     </tbody>
 </table>
 
-@*@await Html.PartialAsync("_AddEditOrder",new MahantInv.Web.Infrastructure.Entities.Order())*@
 @await Html.PartialAsync("_PlaceOrder", new MahantInv.Web.Infrastructure.Dtos.Purchase.OrderCreateDto())
 
 @section Scripts {

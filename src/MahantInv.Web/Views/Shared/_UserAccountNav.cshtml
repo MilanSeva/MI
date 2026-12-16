@@ -1,19 +1,16 @@
-@using MahantInv.Web.Infrastructure.Identity
-@using Microsoft.AspNetCore.Identity
-
-@inject SignInManager<MIIdentityUser> SignInManager
-@inject UserManager<MIIdentityUser> UserManager
-
-@if (SignInManager.IsSignedIn(User))
-{
-    <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Index", new { area = "" })" method="post" id="logoutForm" class="form-inline navbar-right">
-        <ul class="navbar-nav d-flex flex-row align-items-center gap-2">
-            <li class="nav-item">
-                <a asp-area="Identity" asp-page="/Account/Manage/ChangePassword" title="Manage" class="nav-link text-white text-truncate d-inline-block" style="max-width:140px">Hello @UserManager.GetUserName(User)!</a>
-            </li>
-            <li class="nav-item">
-                <button type="submit" class="btn btn-outline-dark text-white text-nowrap">Logout</button>
-            </li>
-        </ul>
-    </form>
-}
+<li class="nav-item dropdown user-menu">
+    <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account">
+        <i class="bi bi-person-circle"></i>
+        <span class="d-none d-md-inline">@User.Identity.Name</span>
+    </a>
+    <ul class="dropdown-menu dropdown-menu-end">
+        <li><h6 class="dropdown-header text-truncate">Hello @User.Identity.Name!</h6></li>
+        <li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/ChangePassword"><i class="bi bi-key me-2"></i>Change password</a></li>
+        <li><hr class="dropdown-divider" /></li>
+        <li>
+            <form asp-area="Identity" asp-page="/Account/Logout" method="post" id="logoutForm">
+                <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+            </form>
+        </li>
+    </ul>
+</li>

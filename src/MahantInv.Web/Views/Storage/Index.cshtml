@@ -1,23 +1,16 @@
-﻿@{
+@{
     ViewData["Title"] = "Storage";
 }
-
-<div class="card bg-dark border-dark">
-    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
-        <span class="font-weight-bold text-white">Storage</span>
-        <span>
-            @if (User.HasPermission(Permissions.Storage.Add))
-            {
-            <button class="btn btn-outline-primary btn-sm" type="button" onclick="Common.OpenModal(this)" data-id="0" data-target="AddEditStorage">
-                <span>New</span>
-            </button>
-            }
-        </span>
-    </div>
-    <div class="card-body ag-theme-balham-auto-dark" id="storagedata">
-    </div>
+<div class="card">
+    @if (User.HasPermission(Permissions.Storage.Add))
+    {
+        <div class="card-header text-end">
+            <button class="btn btn-primary btn-sm" type="button" onclick="Common.OpenModal(this)" data-id="0" data-target="AddEditStorage"><i class="bi bi-plus-lg me-1"></i>New</button>
+        </div>
+    }
+    <div class="card-body app-grid p-0"><div id="storagedata"></div></div>
 </div>
-@await Html.PartialAsync("_AddEditStorage",new MahantInv.Web.Infrastructure.Entities.Storage())
-@section Scripts{
-<script src="~/Storage/index.js" type="text/javascript" asp-append-version="true"></script>
+@await Html.PartialAsync("_AddEditStorage", new MahantInv.Web.Infrastructure.Entities.Storage())
+@section Scripts {
+    <script src="~/Storage/index.js" asp-append-version="true"></script>
 }

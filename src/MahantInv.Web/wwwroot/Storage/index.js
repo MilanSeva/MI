@@ -1,4 +1,4 @@
-﻿let storageGridAPI;
+let storageGridAPI;
 function ActionCellRenderer() { }
 
 ActionCellRenderer.prototype.init = function (params) {
@@ -27,9 +27,8 @@ var storageGridOptions = {
             cellRenderer: 'actionCellRenderer',
         }
     ],
-    //sideBar: { toolPanels: ['columns', 'filters'] },
     rowClassRules: {
-        'sick-days-warning': function (params) {
+        'low-stock': function (params) {
             return params.data.currentStock < params.data.reorderLevel;
         },
     },
@@ -50,7 +49,7 @@ var storageGridOptions = {
         marryChildren: true
     },
     getRowId: params => {
-        return params.data.id;
+        return String(params.data.id);
     },
     suppressContextMenu: true,
     components: {
@@ -67,7 +66,6 @@ var storageGridOptions = {
             </div>`
 };
 
-
 class Storage {
     constructor(Id, Name) {
         this.Id = parseInt(Id);
@@ -82,9 +80,6 @@ class Common {
         if (val == '') return null;
         return val.trim();
     }
-    static calcDataTableHeight(decreaseTableHeight) {
-        return ($(window).innerHeight() - 150) - decreaseTableHeight;
-    };
 
     static OpenModal(mthis) {
         let id = $(mthis).data('id');
@@ -101,28 +96,14 @@ class Common {
     static ApplyAGGrid() {
 
         var gridDiv = document.querySelector('#storagedata');
-        storageGridAPI = new agGrid.createGrid(gridDiv, storageGridOptions);
-        storageGridAPI.setGridOption("theme", agGrid.themeQuartz
-            .withParams(
-                {
-                    backgroundColor: "#1e2838",
-                    foregroundColor: "#FFFFFFCC",
-                    browserColorScheme: "dark",
-                },
-                "dark-red",
-            ));
-        document.body.dataset.agThemeMode = "dark-red";
+        storageGridAPI = createAppGrid(gridDiv, storageGridOptions);
         fetch(baseUrl + 'api/storages')
             .then((response) => response.json())
             .then(data => {                
                 storageGridAPI.setGridOption("rowData", data);
-                //Common.InitSelect2();
             })
             .catch(error => {
                 storageGridAPI.setGridOption("rowData", []);
-                //toastr.error(error, '', {
-                //    positionClass: 'toast-top-center'
-                //});
             });
 
     }
@@ -134,7 +115,6 @@ class Common {
     }
 
     static init() {
-        $('#storagedata').height(Common.calcDataTableHeight(27));
     }
 
     static async SaveStorage(mthis) {
@@ -147,7 +127,6 @@ class Common {
             method: 'POST',
             body: JSON.stringify(storage),
             headers: {
-                //'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
         }).then(response => { return response.json() });
@@ -189,7 +168,6 @@ class Common {
         await fetch(baseUrl + 'api/storage/byid/' + id, {
             method: 'GET',
             headers: {
-                //'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
         }).then(response => { return response.json() })

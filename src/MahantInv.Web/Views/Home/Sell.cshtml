@@ -1,53 +1,42 @@
-﻿@{
-    ViewData["Title"] = "Usage";
+@{
+    ViewData["Title"] = "Sell Products";
 }
-<div class="card bg-dark border-dark">
+<div class="card">
     <div class="card-header">
-        <div class="row g-3 align-items-center">
+        <div class="row g-2 align-items-start">
             @if (User.HasPermission(Permissions.Sell.Add))
             {
-            <div class="col-12 col-md-3 col-lg-3">
-                <select id="ProductUsageSelect" mu class="form-control form-control-sm" style="width: 100%"></select>
-                <div id="UsageStock" class="small mt-1" aria-live="polite"></div>
-            </div>
-
-            <div class="col-6 col-md-2 col-lg-2">
-                <input id="UsageQuantity" type="number" class="form-control form-control-sm" placeholder="Quantity" />
-            </div>
-            <div class="col-6 col-md-2 col-lg-2">
-                <select id="BuyersSelect" class="form-control form-control-sm" style="width: 100%">
-                    <option value="">Select Buyer</option>
-                    @foreach (var item in (ViewBag.Buyers as SelectList))
-                    {
-                        <option value="@item.Value">@item.Text</option>
-                    }
-                </select>
-            </div>
-            <div class="col-6 col-md-2 col-lg-2">
-                <input id="UsageDate" type="date" class="form-control form-control-sm" placeholder="Date" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
-            </div>
-            <div class="col-6 col-md-1 col-lg-1">
-                <button class="btn btn-outline-success btn-sm w-100" type="button" onclick="Common.UseProduct(this)">
-                    <span>Save</span>
-                </button>
-            </div>
-            }
-            <div class="col-12 col-md-2 col-lg-2">
-                <div class="d-flex flex-wrap gap-2 justify-content-start justify-content-md-end">
-                    <button class="btn btn-outline-warning btn-sm" type="button" onclick="Common.ResetGrid(this)">
-                        <span>Reset Grid</span>
-                    </button>
-                    <button class="btn btn-outline-primary btn-sm" type="button" onclick="Common.ExportToExcel(this)">
-                        <span>Export to Excel</span>
-                    </button>
+                <div class="col-12 col-md-6 col-xl-3">
+                    <select id="ProductUsageSelect" class="form-select form-select-sm" style="width: 100%" aria-label="Product"></select>
+                    <div id="UsageStock" class="small mt-1" aria-live="polite"></div>
                 </div>
+                <div class="col-6 col-md-3 col-xl-1">
+                    <input id="UsageQuantity" type="number" class="form-control form-control-sm" placeholder="Quantity" aria-label="Quantity" />
+                </div>
+                <div class="col-6 col-md-3 col-xl-2">
+                    <select id="BuyersSelect" class="form-select form-select-sm" style="width: 100%" aria-label="Buyer">
+                        <option value="">Select Buyer</option>
+                        @foreach (var item in (ViewBag.Buyers as SelectList))
+                        {
+                            <option value="@item.Value">@item.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-8 col-md-4 col-xl-2">
+                    <input id="UsageDate" type="date" class="form-control form-control-sm" aria-label="Date" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-4 col-md-2 col-xl-1">
+                    <button class="btn btn-primary btn-sm w-100" type="button" onclick="Common.UseProduct(this)">Save</button>
+                </div>
+            }
+            <div class="col-12 col-md d-flex flex-wrap gap-2 justify-content-md-end">
+                <button class="btn btn-outline-secondary btn-sm" type="button" onclick="Common.ResetGrid(this)" title="Reset columns, sorting and filters"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
+                <button class="btn btn-outline-success btn-sm" type="button" onclick="Common.ExportToExcel(this)"><i class="bi bi-file-earmark-excel me-1"></i>Export</button>
             </div>
         </div>
     </div>
-    <div class="card-body ag-theme-balham-auto-dark" id="usagedata">
-    </div>
+    <div class="card-body app-grid p-0"><div id="usagedata"></div></div>
 </div>
-@*@await Html.PartialAsync("_AddEditProduct",new MahantInv.Core.SimpleAggregates.Product())*@
 @section Scripts {
     <script src="~/Home/sell.js" type="text/javascript" asp-append-version="true"></script>
 }

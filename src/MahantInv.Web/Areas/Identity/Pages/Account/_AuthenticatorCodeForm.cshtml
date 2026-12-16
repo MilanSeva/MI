@@ -1,0 +1,21 @@
+@* 6-digit authenticator code, shared by EnableAuthenticator and VerifyAuthenticator. Model: the button text. *@
+@model string
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger" role="alert">
+        <ul class="mb-0 ps-3">
+            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <li>@error.ErrorMessage</li>
+            }
+        </ul>
+    </div>
+}
+<form method="post" id="mfaForm">
+    <div class="mb-3">
+        <label for="Code" class="form-label">Verification Code</label>
+        <input type="text" id="Code" name="Code" class="form-control form-control-lg text-center" placeholder="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus>
+        <div class="form-text">Enter the 6-digit code shown in your Authenticator app.</div>
+    </div>
+    <button type="submit" class="btn btn-primary w-100">@Model</button>
+</form>

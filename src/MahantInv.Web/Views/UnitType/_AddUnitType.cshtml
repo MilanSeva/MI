@@ -1,34 +1,33 @@
-﻿@model MahantInv.Web.Infrastructure.Entities.UnitType
+@model MahantInv.Web.Infrastructure.Entities.UnitType
 
 <div id="AddUnitType" class="modal" tabindex="-1" role="dialog">
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Add Unit Type</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div id="UnitTypeErrorSection" class="text-danger"></div>
                 
                 <div class="row">
                     <div class="col-md-12">
-                        <div class="form-group">
-                            <label asp-for="@Model.Code"></label>
+                        <div class="mb-3">
+                            <label asp-for="@Model.Code" class="form-label"></label>
                             <input type="text" asp-for="@Model.Code" class="form-control form-control-sm" placeholder="Code" />
                         </div>
                     </div>
                     <div class="col-md-12">
-                        <div class="form-group">
-                            <label asp-for="@Model.Name"></label>
+                        <div class="mb-3">
+                            <label asp-for="@Model.Name" class="form-label"></label>
                             <input type="text" asp-for="@Model.Name" class="form-control form-control-sm" placeholder="Name" />
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-primary" onclick="Common.SaveUnitType(this)" data-target="AddUnitType">Save</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="Common.SaveUnitType(this)" data-target="AddUnitType">Save</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>

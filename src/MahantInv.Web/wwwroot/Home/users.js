@@ -1,8 +1,7 @@
-﻿let usersAPI;
+let usersAPI;
 
 const toastOptions = { positionClass: 'toast-top-center' };
 
-// Sends JSON to the users API and returns { ok, status, data }
 async function callUserApi(url, method, body) {
     const response = await fetch(baseUrl + url, {
         method: method,
@@ -86,10 +85,10 @@ var userGridOptions = {
         usersAPI.sizeColumnsToFit();
     },
     overlayLoadingTemplate:
-        '<span class="ag-overlay-loading-center">Please wait while your data are loading</span>',
+        '<span class="ag-overlay-loading-center">Please wait while your data is loading</span>',
     overlayNoRowsTemplate:
         `<div class="text-center">
-                <h5 class="text-center"><b>Data will be appear here.</b></h5>
+                <h5 class="text-center"><b>Data will appear here.</b></h5>
             </div>`
 };
 
@@ -104,9 +103,6 @@ class AddUserDto {
 }
 
 class Common {
-    static calcDataTableHeight(decreaseTableHeight) {
-        return ($(window).innerHeight() - 150) - decreaseTableHeight;
-    }
 
     static BindValuesToUserForm(user) {
         $('#UserName').val(user.UserName);
@@ -125,17 +121,7 @@ class Common {
 
     static ApplyAGGrid() {
         var gridDiv = document.querySelector('#usergrid');
-        usersAPI = new agGrid.createGrid(gridDiv, userGridOptions);
-        usersAPI.setGridOption("theme", agGrid.themeQuartz
-            .withParams(
-                {
-                    backgroundColor: "#1e2838",
-                    foregroundColor: "#FFFFFFCC",
-                    browserColorScheme: "dark",
-                },
-                "dark-red",
-            ));
-        document.body.dataset.agThemeMode = "dark-red";
+        usersAPI = createAppGrid(gridDiv, userGridOptions);
         Common.LoadDataInGrid();
     }
 
@@ -169,7 +155,6 @@ class Common {
     }
 
     static init() {
-        $('#usergrid').height(Common.calcDataTableHeight(27));
     }
 }
 

@@ -1,11 +1,11 @@
-﻿let unitTypeGridAPI;
+let unitTypeGridAPI;
 function ActionCellRenderer() { }
 
 ActionCellRenderer.prototype.init = function (params) {
     this.params = params;
 
     this.eGui = document.createElement('span');
-    if (Perm.has('UnitType.Delete')) this.eGui.innerHTML = '<button class="btn btn-sm btn-link text-red" type="button" onclick="Common.DeleteUnitType(this)" data-code="' + params.data.code + '">Delete</button>';
+    if (Perm.has('UnitType.Delete')) this.eGui.innerHTML = '<button class="btn btn-sm btn-link text-danger" type="button" onclick="Common.DeleteUnitType(this)" data-code="' + params.data.code + '">Delete</button>';
 }
 
 ActionCellRenderer.prototype.getGui = function () {
@@ -22,14 +22,9 @@ var unitTypeGridOptions = {
         {
             headerName: 'Name', field: 'name', filter: 'agTextColumnFilter', headerTooltip: 'Name'
         },
-        //{
-        //    headerName: '', field: '', headerTooltip: 'Action', width: 80, suppressSizeToFit: true,
-        //    cellRenderer: 'actionCellRenderer',
-        //}
     ],
-    //sideBar: { toolPanels: ['columns', 'filters'] },
     rowClassRules: {
-        'sick-days-warning': function (params) {
+        'low-stock': function (params) {
             return params.data.currentStock < params.data.reorderLevel;
         },
     },
@@ -50,7 +45,7 @@ var unitTypeGridOptions = {
         marryChildren: true
     },
     getRowId: params => {
-        return params.data.code;
+        return String(params.data.code);
     },
     suppressContextMenu: true,
     components: {
@@ -67,7 +62,6 @@ var unitTypeGridOptions = {
             </div>`
 };
 
-
 class UnitType {
     constructor(Code, Name) {
         this.Code = Common.ParseValue(Code);
@@ -82,42 +76,24 @@ class Common {
         if (val == '') return null;
         return val.trim();
     }
-    static calcDataTableHeight(decreaseTableHeight) {
-        return ($(window).innerHeight() - 150) - decreaseTableHeight;
-    };
 
     static OpenModal(mthis) {
         let code = $(mthis).data('code');
         let target = $(mthis).data('target');
         $('#' + target).modal('show');
-        //Common.BindValuesToStorageForm(new Storage(null, null));
     }
 
     static ApplyAGGrid() {
 
         var gridDiv = document.querySelector('#unittypedata');
-        unitTypeGridAPI = new agGrid.createGrid(gridDiv, unitTypeGridOptions);
-        unitTypeGridAPI.setGridOption("theme", agGrid.themeQuartz
-            .withParams(
-                {
-                    backgroundColor: "#1e2838",
-                    foregroundColor: "#FFFFFFCC",
-                    browserColorScheme: "dark",
-                },
-                "dark-red",
-            ));
-        document.body.dataset.agThemeMode = "dark-red";
+        unitTypeGridAPI = createAppGrid(gridDiv, unitTypeGridOptions);
         fetch(baseUrl + 'api/unittypes')
             .then((response) => response.json())
             .then(data => {
                 unitTypeGridAPI.setGridOption("rowData", data);
-                //Common.InitSelect2();
             })
             .catch(error => {
                 unitTypeGridAPI.setGridOption("rowData", []);
-                //toastr.error(error, '', {
-                //    positionClass: 'toast-top-center'
-                //});
             });
 
     }
@@ -129,7 +105,6 @@ class Common {
     }
 
     static init() {
-        $('#unittypedata').height(Common.calcDataTableHeight(27));
     }
 
     static async SaveUnitType(mthis) {
@@ -142,7 +117,6 @@ class Common {
             method: 'POST',
             body: JSON.stringify(unitType),
             headers: {
-                //'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
         }).then(response => { return response.json() });
@@ -161,12 +135,7 @@ class Common {
             toastr.success("Unit Type Saved", '', { positionClass: 'toast-top-center' });
             let target = $(mthis).data('target');
             $('#' + target).modal('hide');
-            //if (Id == 0) {
             unitTypeGridAPI.applyTransaction({ add: [response.data] });//addIndex
-            //}
-            //else {
-            //    unitTypeGridOptions.api.applyTransaction({ update: [response.data] });
-            //}
             let rowNode = unitTypeGridAPI.getRowNode(response.data.code);
             unitTypeGridAPI.flashCells({ rowNodes: [rowNode] });
             return;

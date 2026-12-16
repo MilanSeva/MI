@@ -12,7 +12,7 @@ const AUDIT_CATEGORY_LABELS = { Data: 'Data', Security: 'Sign-in', UserManagemen
 // Bootstrap badge colour per action, so failures and deletes stand out
 const AUDIT_ACTION_BADGE = {
     Created: 'bg-success', Updated: 'bg-primary', Deleted: 'bg-danger',
-    SignInFailed: 'bg-warning text-dark', SignInBlocked: 'bg-danger'
+    SignInFailed: 'text-bg-warning', SignInBlocked: 'bg-danger'
 };
 
 // "User: alice" for entries about a user, "Product #12" for other records
@@ -155,8 +155,8 @@ class AuditLog {
             const body = $('#AuditChanges tbody').empty();
             (d.changes || []).forEach(c => body.append($('<tr>')
                 .append($('<td>').text(c.field))
-                .append($('<td class="old">').text(c.old ?? ''))
-                .append($('<td class="new">').text(c.new ?? ''))));
+                .append($('<td class="value-old">').text(c.old ?? ''))
+                .append($('<td class="value-new">').text(c.new ?? ''))));
             $('#AuditChangesSection').toggle((d.changes || []).length > 0);
 
             const related = $('#AuditRelated').empty();
@@ -188,18 +188,11 @@ class AuditLog {
     }
 
     static init() {
-        $('#auditgrid').height(($(window).innerHeight() - 150) - 110);
         $('#AuditFrom').val(moment().subtract(6, 'days').format('YYYY-MM-DD'));
         $('#AuditTo').val(moment().format('YYYY-MM-DD'));
         $('#AuditSearch').on('keydown', e => { if (e.key === 'Enter') AuditLog.Apply(); });
 
-        auditGridAPI = agGrid.createGrid(document.querySelector('#auditgrid'), auditGridOptions);
-        auditGridAPI.setGridOption('theme', agGrid.themeQuartz.withParams({
-            backgroundColor: '#1e2838',
-            foregroundColor: '#FFFFFFCC',
-            browserColorScheme: 'dark',
-        }, 'dark-red'));
-        document.body.dataset.agThemeMode = 'dark-red';
+        auditGridAPI = createAppGrid(document.querySelector('#auditgrid'), auditGridOptions);
 
         AuditLog.LoadFilters();
         AuditLog.Apply();

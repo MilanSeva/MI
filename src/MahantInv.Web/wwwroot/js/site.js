@@ -1,7 +1,55 @@
-﻿// Please see documentation at https://docs.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+// Select2 otherwise copies the width of the <select>, which is 0 inside a closed dialog
+$.fn.select2.defaults.set('width', '100%');
 
-// Write your JavaScript code.
+// AG Grid theme built from Bootstrap's CSS variables, so every grid follows the light/dark mode and the skin live.
+function gridTheme() {
+    return agGrid.themeQuartz.withParams({
+        backgroundColor: 'var(--bs-body-bg)',
+        foregroundColor: 'var(--bs-body-color)',
+        borderColor: 'var(--bs-border-color)',
+        accentColor: 'var(--bs-primary)',
+        headerBackgroundColor: 'var(--bs-tertiary-bg)',
+        fontFamily: 'inherit',
+        browserColorScheme: 'inherit',
+    });
+}
+
+// Creates a grid with the shared theme. On phones and tablets columns keep a readable width and the grid scrolls
+// sideways, instead of squeezing every column into the screen.
+function createAppGrid(element, options) {
+    options.theme = gridTheme();
+    if (window.innerWidth < 992 && options.defaultColDef) {
+        options.defaultColDef.minWidth = Math.max(options.defaultColDef.minWidth || 0, 130);
+    }
+    return agGrid.createGrid(element, options);
+}
+
+const escapeHtml = value => $('<i>').text(value ?? '').html();
+
+// Fills {name} and {a.b} placeholders from an object, HTML-escaped; missing values become ''
+function fillTemplate(template, values) {
+    return template.replace(/{([^{}]*)}/g, (_, path) =>
+        escapeHtml(path.split('.').reduce((value, key) => value?.[key], values)));
+}
+
+// Select2 templates for the product pickers (Sell, Quick Sell, Purchase)
+function productResult(product) {
+    if (product.loading) return product.text;
+    return $(`<div class="product-result">
+        <img src="${escapeHtml(product.picturePath)}" alt="">
+        <div>
+            <div class="fw-bold">${escapeHtml(product.gujaratiName)}</div>
+            <div class="small">${escapeHtml(product.description)}</div>
+            <div class="product-result-meta">
+                <span>${escapeHtml(product.size)}${escapeHtml(product.unitTypeCode)}</span>
+                <span>${escapeHtml(product.company)}</span>
+                <span>${escapeHtml(product.storage)}</span>
+            </div>
+        </div>
+    </div>`);
+}
+// The placeholder is passed in as { text } without a name
+const productSelection = product => product.name || product.text;
 
 // Category multi-select: typeahead from api/categories/search, and any typed name can be added as a new tag.
 // Option values are category names; api/product/save maps them to existing categories or creates new ones.
@@ -94,7 +142,7 @@ async function showProductStock(productId, target) {
     const request = ++_productStockRequest;
     $target.empty();
     if (!productId) return;
-    $target.append($('<span class="text-white-50">').text('Checking stock…'));
+    $target.append($('<span class="text-body-secondary">').text('Checking stock…'));
     try {
         const response = await fetch(baseUrl + 'api/product/' + encodeURIComponent(productId) + '/stock', { headers: { 'Accept': 'application/json' } });
         if (request !== _productStockRequest) return; // another product was picked meanwhile
@@ -103,14 +151,14 @@ async function showProductStock(productId, target) {
         const quantity = Math.round(stock.currentStock * 100) / 100;
         let css = 'bg-success', note = '';
         if (quantity <= 0) { css = 'bg-danger'; note = quantity < 0 ? ' (negative: purchase entry missing)' : ' (out of stock)'; }
-        else if (stock.reorderLevel != null && quantity < stock.reorderLevel) { css = 'bg-warning text-dark'; note = ' (below reorder level ' + stock.reorderLevel + ')'; }
+        else if (stock.reorderLevel != null && quantity < stock.reorderLevel) { css = 'text-bg-warning'; note = ' (below reorder level ' + stock.reorderLevel + ')'; }
         $target.empty()
-            .append($('<span class="text-white-50 me-1">').text('Current stock:'))
+            .append($('<span class="text-body-secondary me-1">').text('Current stock:'))
             .append($('<span class="badge ' + css + '">').text(quantity + (stock.unitTypeCode ? ' ' + stock.unitTypeCode : '')))
-            .append($('<span class="text-white-50 ms-1">').text(note));
+            .append($('<span class="text-body-secondary ms-1">').text(note));
     } catch (e) {
         if (request !== _productStockRequest) return;
         console.log('err:', e);
-        $target.empty().append($('<span class="text-warning">').text('Could not load the current stock'));
+        $target.empty().append($('<span class="text-warning-emphasis">').text('Could not load the current stock'));
     }
 }

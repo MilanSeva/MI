@@ -1,49 +1,48 @@
-﻿@model MahantInv.Web.Infrastructure.Dtos.Product.ProductCreateDto
+@model MahantInv.Web.Infrastructure.Dtos.Product.ProductCreateDto
 
 <div id="AddEditProduct" class="modal" tabindex="-1" role="dialog">
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="ModalTitle">Add/Edit Product</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div id="ProductErrorSection" class="text-danger"></div>
                 <input type="hidden" asp-for="@Model.Id" />
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
-                            <label asp-for="@Model.Name"></label>
+                        <div class="mb-3">
+                            <label asp-for="@Model.Name" class="form-label"></label>
                             <input asp-for="@Model.Name" class="form-control form-control-sm" placeholder="Name" list="ProductNameSuggestions" autocomplete="off" />
                             @* Existing product names, filled by fillProductNameSuggestions() *@
                             <datalist id="ProductNameSuggestions"></datalist>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group">
-                            <label asp-for="@Model.GujaratiName"></label>
+                        <div class="mb-3">
+                            <label asp-for="@Model.GujaratiName" class="form-label"></label>
                             <input asp-for="@Model.GujaratiName" class="form-control form-control-sm" placeholder="ગુજરાતી નામ" list="ProductGujaratiNameSuggestions" autocomplete="off" />
                             <datalist id="ProductGujaratiNameSuggestions"></datalist>
                         </div>
                     </div>
                 </div>
                 
-                <div class="form-group">
-                    <label asp-for="@Model.Description"></label>
+                <div class="mb-3">
+                    <label asp-for="@Model.Description" class="form-label"></label>
                     <textarea rows="3" asp-for="@Model.Description" class="form-control form-control-sm" placeholder="Description"></textarea>
                 </div>
-                <div class="row hidden">
+                <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
-                            <label asp-for="@Model.Size"></label>
+                        <div class="mb-3">
+                            <label asp-for="@Model.Size" class="form-label"></label>
                             <input type="number" value="1" asp-for="@Model.Size" class="form-control form-control-sm" placeholder="Size" />
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group">
-                            <label asp-for="@Model.UnitTypeCode"></label>
-                            <select id="UnitTypeCode" class="form-control form-control-sm" placeholder="Unit Type">
+                        <div class="mb-3">
+                            <label asp-for="@Model.UnitTypeCode" class="form-label"></label>
+                            <select id="UnitTypeCode" class="form-select form-select-sm" placeholder="Unit Type">
                                 <option value="">Select Unit Type</option>
                                 @foreach (var item in (ViewBag.UnitTypes as ICollection<MahantInv.Web.Infrastructure.Entities.UnitType>))
                                 {
@@ -55,34 +54,32 @@
                 </div>
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group bulkname-container">
-                            <label asp-for="@Model.OrderBulkName"></label>
-                            <select id="OrderBulkName" class="form-control form-control-sm bulkname-container" placeholder="OrderBulkName" multiple>
+                        <div class="mb-3 bulkname-container">
+                            <label asp-for="@Model.OrderBulkName" class="form-label"></label>
+                            <select id="OrderBulkName" class="form-select form-select-sm bulkname-container" placeholder="OrderBulkName" multiple>
                                 @foreach (var item in (ViewBag.OrderBulkNames as ICollection<string>))
                                 {
                                     <option value="@item">@item</option>
                                 }
                             </select>
-                            @* <input type="text" asp-for="@Model.OrderBulkName" class="form-control form-control-sm" placeholder="Order Bulk Name" /> *@
-                        </div>
+                                                    </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group">
-                            <label asp-for="@Model.OrderBulkQuantity"></label>
+                        <div class="mb-3">
+                            <label asp-for="@Model.OrderBulkQuantity" class="form-label"></label>
                             <input type="number" asp-for="@Model.OrderBulkQuantity" class="form-control form-control-sm" placeholder="Order Bulk Quantity" />
                         </div>
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
-                            <label asp-for="@Model.ReorderLevel"></label>
+                        <div class="mb-3">
+                            <label asp-for="@Model.ReorderLevel" class="form-label"></label>
                             <input type="number" asp-for="@Model.ReorderLevel" class="form-control form-control-sm" placeholder="Reorder Level" />
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-check">
-                            <br />
+                        <div class="form-check mt-md-4 pt-md-2 mb-3">
                             <input type="checkbox" asp-for="@Model.IsDisposable" class="form-check-input" />
                             <label asp-for="@Model.IsDisposable" class="form-check-label"></label>
                         </div>
@@ -90,15 +87,15 @@
                 </div>
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
-                            <label asp-for="@Model.Company"></label>
+                        <div class="mb-3">
+                            <label asp-for="@Model.Company" class="form-label"></label>
                             <input asp-for="@Model.Company" class="form-control form-control-sm" placeholder="Company" />
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="form-group storage-container">
-                            <label asp-for="@Model.StorageNames"></label>
-                            <select id="StorageNames" class="form-control form-control-sm storage-container" placeholder="Storage" multiple>
+                        <div class="mb-3 storage-container">
+                            <label asp-for="@Model.StorageNames" class="form-label"></label>
+                            <select id="StorageNames" class="form-select form-select-sm storage-container" placeholder="Storage" multiple>
                                 @foreach (var item in (ViewBag.Storages as ICollection<MahantInv.Web.Infrastructure.Entities.Storage>).Where(s => s.Enabled))
                                 {
                                     <option value="@item.Id">@item.Name</option>
@@ -109,10 +106,10 @@
                 </div>
                 <div class="row">
                     <div class="col-md-12">
-                        <div class="form-group category-container">
-                            <label asp-for="@Model.CategoryNames"></label>
+                        <div class="mb-3 category-container">
+                            <label asp-for="@Model.CategoryNames" class="form-label"></label>
                             @* Options are loaded on demand from api/categories/search; typing a new name adds it as a tag *@
-                            <select id="CategoryNames" class="form-control form-control-sm" multiple></select>
+                            <select id="CategoryNames" class="form-select form-select-sm" multiple></select>
                         </div>
                     </div>
                 </div>

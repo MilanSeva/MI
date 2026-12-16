@@ -1,72 +1,53 @@
-﻿@using static MahantInv.Web.Infrastructure.Utility.Meta
-<ul class="navbar-nav me-auto mb-2 mg-lg-0">
-    @if (User.HasPermission(Permissions.Dashboard.View))
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var action = ViewContext.RouteData.Values["action"] as string;
+    bool isAdmin = User.IsInRole(Meta.Roles.Admin);
+
+    // (shown, controller, action, url, icon, text)
+    var groups = new (string Title, (bool Show, string Controller, string Action, string Url, string Icon, string Text)[] Items)[]
     {
-        <li class="nav-item">
-            <a class="nav-link text-white" href="/">Dashboard</a>
-        </li>
-    }
-    @if (User.HasPermission(Permissions.Sell.View))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-white" href="/Home/Sell">Sell Products</a>
-        </li>
-    }
-    @if (User.HasPermission(Permissions.Sell.Add))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-white" href="/Home/QuickSell">Quick Sell</a>
-        </li>
-    }
-    @if (User.HasPermission(Permissions.Product.View))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-white" href="/Product/Index">Product</a>
-        </li>
-    }
-    @if (User.HasPermission(Permissions.Purchase.View))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-white" href="/Order/Index">Purchase</a>
-        </li>
-    }
-    @if (User.HasPermission(Permissions.Party.View))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-white" href="/Party/Index">Party</a>
-        </li>
-    }
-    @if (User.HasPermission(Permissions.Storage.View))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-white" href="/Storage/Index">Storage</a>
-        </li>
-    }
-    @if (User.HasPermission(Permissions.UnitType.View))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-white" href="/UnitType/Index">Unit Type</a>
-        </li>
-    }
-    @if (User.HasPermission(Permissions.Reports.View))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-white" href="/StockReport/Index">Reports</a>
-        </li>
-    }
-    @if (User.HasPermission(Permissions.AuditLog.View))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-white" href="/AuditLog/Index">Audit Log</a>
-        </li>
-    }
-    @if (User.IsInRole(Roles.Admin))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-white" href="/Home/Users">Users</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-white" href="/Download/Index">Download</a>
-        </li>
-    }
-</ul>
+        (null, [
+            (User.HasPermission(Permissions.Dashboard.View), "Home", "Index", "/", "bi-speedometer2", "Dashboard"),
+        ]),
+        ("Sales", [
+            (User.HasPermission(Permissions.Sell.View), "Home", "Sell", "/Home/Sell", "bi-cart-check", "Sell Products"),
+            (User.HasPermission(Permissions.Sell.Add), "Home", "QuickSell", "/Home/QuickSell", "bi-lightning-charge", "Quick Sell"),
+        ]),
+        ("Inventory", [
+            (User.HasPermission(Permissions.Product.View), "Product", "Index", "/Product/Index", "bi-box-seam", "Product"),
+            (User.HasPermission(Permissions.Purchase.View), "Order", "Index", "/Order/Index", "bi-truck", "Purchase"),
+            (User.HasPermission(Permissions.Party.View), "Party", "Index", "/Party/Index", "bi-people", "Party"),
+            (User.HasPermission(Permissions.Storage.View), "Storage", "Index", "/Storage/Index", "bi-archive", "Storage"),
+            (User.HasPermission(Permissions.UnitType.View), "UnitType", "Index", "/UnitType/Index", "bi-rulers", "Unit Type"),
+        ]),
+        ("Insights", [
+            (User.HasPermission(Permissions.Reports.View), "StockReport", "Index", "/StockReport/Index", "bi-bar-chart-line", "Reports"),
+            (User.HasPermission(Permissions.AuditLog.View), "AuditLog", "Index", "/AuditLog/Index", "bi-clock-history", "Audit Log"),
+        ]),
+        ("Administration", [
+            (isAdmin, "Home", "Users", "/Home/Users", "bi-person-gear", "Users"),
+            (isAdmin, "Download", "Index", "/Download/Index", "bi-download", "Download"),
+        ]),
+    };
+}
+<nav class="mt-2" aria-label="Main navigation">
+    <ul class="nav sidebar-menu flex-column">
+        @foreach (var group in groups.Where(g => g.Items.Any(i => i.Show)))
+        {
+            @if (group.Title != null)
+            {
+                <li class="nav-header text-uppercase">@group.Title</li>
+            }
+            @foreach (var item in group.Items.Where(i => i.Show))
+            {
+                bool active = item.Controller == controller && item.Action == action;
+                <li class="nav-item">
+                    <a href="@item.Url" class="nav-link @(active ? "active" : null)" aria-current="@(active ? "page" : null)">
+                        <i class="nav-icon bi @item.Icon"></i>
+                        <p>@item.Text</p>
+                    </a>
+                </li>
+            }
+        }
+    </ul>
+</nav>

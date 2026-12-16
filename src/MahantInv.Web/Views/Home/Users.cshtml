@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "Users";
 }
 <style>
@@ -7,22 +7,16 @@
     #PermissionMatrix .module-name { font-weight: 600; }
     #PermissionMatrix .form-check-input { cursor: pointer; }
 </style>
-<div class="card bg-dark border-dark">
-    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
-        <span class="font-weight-bold text-white">Users</span>
-        <span>
-            <button class="btn btn-outline-primary btn-sm" type="button" onclick="Common.OpenModal(this)" data-id="0" data-target="AddUser">
-                <span>New</span>
-            </button>
-        </span>
+<div class="card">
+    <div class="card-header text-end">
+        <button class="btn btn-primary btn-sm" type="button" onclick="Common.OpenModal(this)" data-id="0" data-target="AddUser"><i class="bi bi-plus-lg me-1"></i>New</button>
     </div>
-    <div class="card-body ag-theme-balham-auto-dark" id="usergrid">
-    </div>
+    <div class="card-body app-grid p-0"><div id="usergrid"></div></div>
 </div>
 @await Html.PartialAsync("_AddUser", new MahantInv.Web.Infrastructure.Dtos.User.AddUserDto())
 
 <div id="ManageUser" class="modal" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Manage user: <span id="ManageUserName"></span></h5>
@@ -111,7 +105,7 @@
                             <button type="button" class="btn btn-sm btn-outline-secondary perm-tool" onclick="Manage.UseRoleDefaults()">Use role defaults</button>
                         </div>
                         <div class="table-responsive">
-                            <table class="table table-sm table-dark table-bordered mb-2" id="PermissionMatrix">
+                            <table class="table table-sm table-bordered mb-2" id="PermissionMatrix">
                                 <thead></thead>
                                 <tbody></tbody>
                             </table>

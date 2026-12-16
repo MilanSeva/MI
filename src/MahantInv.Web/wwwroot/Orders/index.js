@@ -1,4 +1,4 @@
-﻿let orderGridAPI;
+let orderGridAPI;
 var orderTransaction = [];
 let editModeIdx = -1;
 let bulkOrderName = '';
@@ -28,7 +28,7 @@ ActionCellRenderer.prototype.getGui = function () {
     return this.eGui;
 }
 const stockClassRules = {
-    'sick-days-warning': (params) => params.data.currentStock < params.data.reorderLevel
+    'low-stock': (params) => params.data.currentStock < params.data.reorderLevel
 };
 
 const spanCellClassRules = {
@@ -41,7 +41,6 @@ var orderGridOptions = {
     columnDefs: [
         {
             headerName: 'Product', field: 'product', filter: 'agTextColumnFilter', headerTooltip: 'Name'
-            //, cellRenderer: "agGroupCellRenderer"
         },
         {
             headerName: 'Order Date', field: 'orderDate', filter: 'agDateColumnFilter', headerTooltip: 'Order Date'
@@ -59,17 +58,9 @@ var orderGridOptions = {
             headerName: 'Payment Status', field: 'paymentStatus', filter: 'agTextColumnFilter', headerTooltip: 'Payment Status',
             cellClassRules: {
                 "text-danger": (params) => params.value == "Unpaid",
-                "text-warning": (params) => params.value == "Partially Paid",
+                "text-warning-emphasis": (params) => params.value == "Partially Paid",
                 "text-success": (params) => params.value == "Paid"
             },
-            //cellRenderer: function (params) {
-            //    if (params.value == 'Partially Paid') {
-            //        return '<span>' + params.value + '</span> <span class="badge badge-danger">' + params.data.pendingAmount + '</span>';
-            //    }
-            //    else {
-            //        return params.value;
-            //    }
-            //},
         },
         {
             headerName: 'Seller', field: 'seller', filter: 'agTextColumnFilter', headerTooltip: 'Seller',
@@ -82,7 +73,7 @@ var orderGridOptions = {
                 }
 
                 let cls = params.value == 'Received' ? 'success' : 'danger';
-                return '<span class="text text-' + cls + '">' + params.value + '</span>';
+                return '<span class="text-' + cls + '">' + params.value + '</span>';
             }
         },
         {
@@ -98,7 +89,6 @@ var orderGridOptions = {
             cellRenderer: 'actionCellRenderer',
         }
     ],
-    //sideBar: { toolPanels: ['columns', 'filters'] },
     defaultColDef: {
         editable: false,
         sortable: true,
@@ -106,38 +96,16 @@ var orderGridOptions = {
         flex: 1,
         minWidth: 50,
         wrapText: false,
-        //autoHeight: true,
         floatingFilter: true,
     },
-    //masterDetail: true,
-    //detailRowAutoHeight: true,
-    //detailCellRendererParams: {
-    //    suppressDetailGrid: true // This ensures detail rows are collapsed by default
-    //},
-    //detailCellRendererParams: {
-    //    detailGridOptions: {
-    //        columnDefs: [
-    //            { field: "party" },
-    //            { field: "paymentType" },
-    //            { field: "amount" },
-    //            { field: "paymentDate" },
-    //        ],
-    //        defaultColDef: {
-    //            flex: 1,
-    //        },
-    //    },
-    //    getDetailRowData: (params) => {
-    //        params.successCallback(params.data.orderTransactions);
-    //    },
-    //},
     suppressRowTransform: true,
     pagination: true,
     paginationPageSize: 200,
-    //paginationAutoPageSize: true,
+    paginationPageSizeSelector: [50, 100, 200, 500],
     animateRows: true,
 
     getRowId: params => {
-        return params.data.id;
+        return String(params.data.id);
     },
     suppressContextMenu: true,
     components: {
@@ -163,12 +131,7 @@ var orderGridOptions = {
         ],
     },
     onGridReady: function (params) {
-        orderGridAPI.sizeColumnsToFit(
-            gridApi.sizeColumnsToFit({
-                defaultMinWidth: 100,
-                columnLimits: [{ key: "productName" }],
-            })
-        );
+        orderGridAPI.sizeColumnsToFit({ defaultMinWidth: 100 });
     },
     overlayLoadingTemplate:
         '<span class="ag-overlay-loading-center">Loading your orders, please wait…</span>',
@@ -250,9 +213,6 @@ class Common {
         if (val == '') return null;
         return val.trim();
     }
-    static calcDataTableHeight(decreaseTableHeight) {
-        return ($(window).innerHeight() - 150) - decreaseTableHeight;
-    };
 
     static OpenModal(mthis) {
         let id = $(mthis).data('id');
@@ -298,8 +258,6 @@ class Common {
 
     static OpenPartyModal(mthis) {
 
-        //$('#PartyErrorSection').empty();
-        //$('#Id').val(model.Id);
         $('#ProductName').val('');
         $('#Type').val('Both');
         $('#CategoryId').val('');
@@ -307,22 +265,6 @@ class Common {
         $('#Country').val('');
 
         $('#AddParty').modal('show');
-    }
-    static OpenActionModal(mthis) {
-        let id = $(mthis).data('id');
-        $('#ReceivedOrCancelledOrder').modal('show');
-        let rowData = orderGridAPI.getRowNode(id).data;
-        $('#OrderId').val(rowData.id);
-        $('#ProductId').val(rowData.productId);
-        $('#ProductName').html(rowData.productName);
-        $('#Quantity').val(rowData.quantity);
-        $('#PaymentTypeId').val(rowData.paymentTypeId).trigger('change');
-        $('#PayerId').val(rowData.payerId).trigger('change');
-        $('#PaidAmount').val(rowData.paidAmount);
-        $('#OrderDate').val(moment(rowData.orderDate).format("YYYY-MM-DD"));
-        $('#ReceivedQuantity').val(rowData.receivedQuantity);
-        $('#ReceivedDate').val(moment().format("YYYY-MM-DD"));
-        $('#Remark').val(rowData.remark);
     }
     static ResetGrid(mthis) {
         localStorage.removeItem('9427363582ba4ccda0a9aa2fcd422bc77');
@@ -334,17 +276,7 @@ class Common {
         if (state) {
             orderGridOptions.initialState = JSON.parse(state);
         }
-        orderGridAPI = new agGrid.createGrid(gridDiv, orderGridOptions);
-        orderGridAPI.setGridOption("theme", agGrid.themeQuartz
-            .withParams(
-                {
-                    backgroundColor: "#1e2838",
-                    foregroundColor: "#FFFFFFCC",
-                    browserColorScheme: "dark",
-                },
-                "dark-red",
-            ));
-        document.body.dataset.agThemeMode = "dark-red";
+        orderGridAPI = createAppGrid(gridDiv, orderGridOptions);
     }
 
     static LoadDataInGrid(startDate, endDate) {
@@ -352,7 +284,6 @@ class Common {
             method: 'POST',
             body: JSON.stringify({ startDate: startDate.format('YYYY-MM-DD'), endDate: endDate.format('YYYY-MM-DD') }),
             headers: {
-                //'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
         })
@@ -364,12 +295,8 @@ class Common {
             .catch(error => {
                 console.log('error:', error);
                 orderGridAPI.setGridOption("rowData", []);
-                //toastr.error(error, '', {
-                //    positionClass: 'toast-top-center'
-                //});
             });
     }
-
 
     static BindValuesToOrderForm(model) {
         $('#OrderErrorSection').empty();
@@ -390,7 +317,7 @@ class Common {
         $('#OrderTransactionSummarySectionPendingAmount').html(model.NetAmount ?? 0);
 
         if (model.OrderTransactions.length == 0) {
-            $('#OrderTransactionBody').html("<tr><td colspan='5' class='text-center alert alert-info'>Transaction(s) will be appear here.</td></tr>");
+            $('#OrderTransactionBody').html("<tr><td colspan='5' class='text-center alert alert-info'>Transaction(s) will appear here.</td></tr>");
         }
         else {
             orderTransaction = [];
@@ -398,7 +325,6 @@ class Common {
                 orderTransaction.push(new OrderTransaction(model.OrderTransactions[i].Id, model.OrderTransactions[i].PartyId, model.OrderTransactions[i].Party,
                     model.OrderTransactions[i].PaymentTypeId, model.OrderTransactions[i].PaymentType, model.OrderTransactions[i].Amount, moment(model.OrderTransactions[i].PaymentDate, 'YYYY-MM-DD').format('DD/MM/YYYY')))
             }
-            //orderTransaction = model.orderTransactions;
             Common.UpdateOrderTransactionGrid();
         }
     }
@@ -408,7 +334,6 @@ class Common {
     }
 
     static init() {
-        $('#ordersdata').height(Common.calcDataTableHeight(27));
         Common.ApplyAGGrid();
         var start = moment().subtract(90, 'days');
         var end = moment();
@@ -433,19 +358,16 @@ class Common {
         $('.select2').select2({
             dropdownParent: $('#PlaceOrder'),
             placeholder: 'Search option',
-            theme: "bootstrap4",
             allowClear: true
         });
         $('#Country').select2({
             placeholder: 'Search Country',
             data: Common.BindSelectData(),
-            theme: "bootstrap4",
             dropdownParent: $("#AddParty")
         });
         $('#StorageNames').select2({
             dropdownParent: $('#AddProduct'),
             placeholder: 'Search Storage',
-            //theme: "bootstrap4",
             closeOnSelect: true,
             tags: true
         });
@@ -458,7 +380,6 @@ class Common {
         Common.GetAllProducts();
         Common.InitCountable();
 
-        $('#PlaceOrder').find('.modal-dialog').css('max-width', '{v}px'.replace('{v}', ($(window).width() - 100)));
     }
     static async GetAllProducts() {
         let response = await fetch(baseUrl + 'api/product/search', {
@@ -478,31 +399,12 @@ class Common {
             closeOnSelect: true,
             allowClear: true,
             data: response,
-            templateResult: function (repo) {
-                if (repo.loading) {
-                    return repo.name;
-                }
-                var $container = $(
-                    "<div class='select2-result-repository clearfix'>" +
-                    "<div class='select2-result-repository__avatar'><img src='" + repo.picturePath + "'></div>" +
-                    "<div class='select2-result-repository__meta'>" +
-                    "<div class='select2-result-repository__title'>" + repo.gujaratiName + "</div>" +
-                    "<div class='select2-result-repository__description'>" + repo.description + "</div>" +
-                    "<div class='select2-result-repository__statistics'>" +
-                    "<div class='select2-result-repository__forks'>" + repo.size + "" + repo.unitTypeCode + "</div>" +
-                    "<div class='select2-result-repository__stargazers'>" + repo.company + "</div>" +
-                    "<div class='select2-result-repository__watchers'>" + repo.storage + "</div>" +
-                    "</div>" +
-                    "</div>" +
-                    "</div>"
-                );
-                return $container;
-            },
+            templateResult: productResult,
             templateSelection: function (repo) {
                 bulkOrderName = repo.orderBulkName;
                 bulkOrderQuantity = repo.orderBulkQuantity;
                 Common.SetBulkNameAndQuantity();
-                return repo.name
+                return productSelection(repo);
             }
         });
     }
@@ -577,7 +479,6 @@ class Common {
         await fetch(baseUrl + 'api/order/byid/' + id, {
             method: 'GET',
             headers: {
-                //'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
         }).then(response => { return response.json() })
@@ -627,7 +528,6 @@ class Common {
         let DiscountAmount = $('#DiscountAmount').val();
         let NetAmount = $('#NetAmount').val();
         let order = new Order(Id, ProductId, Quantity, SellerId, OrderDate, Remark, PricePerItem, Discount, Tax, DiscountAmount, NetAmount, ReceivedQuantity, ReceivedDate);
-        //order.OrderTransactions = orderTransaction;
         for (var i = 0; i < orderTransaction.length; i++) {
             order.OrderTransactions.push(new OrderTransaction(orderTransaction[i].Id, orderTransaction[i].PartyId, orderTransaction[i].Party,
                 orderTransaction[i].PaymentTypeId, orderTransaction[i].PaymentType, orderTransaction[i].Amount, moment(orderTransaction[i].PaymentDate, 'DD/MM/YYYY').format('YYYY-MM-DD')))
@@ -665,7 +565,6 @@ class Common {
             else {
                 orderGridAPI.applyTransaction({ update: response.data });
             }
-            //orderGridAPI.applyTransaction({ update: [response.data] });
             let rowNode = orderGridAPI.getRowNode(response.data[0].id);
             orderGridAPI.flashCells({ rowNodes: [rowNode] });
             $('#NewOrderBtn').click();
@@ -785,12 +684,12 @@ class Common {
         $('#PartyId').val(null).trigger('change');
         $('#PaymentTypeId').val(null).trigger('change');
         $('#Amount').val(null);
-        $('#Amount').val(moment().format("YYYY-MM-DD"));
+        $('#PaymentDate').val(moment().format("YYYY-MM-DD"));
     }
     static async UpdateOrderTransactionGrid() {
         $('#OrderTransactionBody').empty();
         if (orderTransaction.length == 0) {
-            $('#OrderTransactionBody').html("<tr><td colspan='4' class='text-center alert alert-info'>Transaction(s) will be apprear here.</td></tr>");
+            $('#OrderTransactionBody').html("<tr><td colspan='4' class='text-center alert alert-info'>Transaction(s) will appear here.</td></tr>");
         }
         else {
             let NetAmount = parseFloat($('#NetAmount').val());
@@ -798,7 +697,7 @@ class Common {
             $.each(orderTransaction, function (i, v) {
                 let template = $('#OrderTransactionBodyTemplate').find('tbody').html();
                 v.idx = i;
-                $('#OrderTransactionBody').prepend(template.supplant(v));
+                $('#OrderTransactionBody').prepend(fillTemplate(template, v));
                 PaidAmount += parseFloat(v.Amount);
             });
             $('#OrderTransactionSummarySectionPaidAmount').html(PaidAmount);
@@ -844,7 +743,6 @@ class Common {
         let actualAmount = NetAmount / (1 + (Tax / 100));
         let PricePerItem = (actualAmount + DiscountAmount) / Quantity;
         $('#PricePerItem').val(parseFloat(PricePerItem).toFixed(2));
-        //return PricePerItem;
     }
     static async InitCountable() {
         $(".countable").on("input", function () {
@@ -881,7 +779,6 @@ class Common {
             method: 'POST',
             body: JSON.stringify(party),
             headers: {
-                //'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
         }).then(response => { return response.json() });
@@ -942,7 +839,6 @@ class Common {
             method: 'POST',
             body: JSON.stringify(product),
             headers: {
-                //'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
         }).then(response => { return response.json() });
@@ -982,7 +878,6 @@ class Common {
         var response = await fetch(baseUrl + 'api/order/delete/' + id, {
             method: 'POST',
             headers: {
-                //'Accept': 'application/json',
                 'Content-Type': 'application/json'
             },
         }).then(response => { return response.json() });

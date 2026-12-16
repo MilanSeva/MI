@@ -1,10 +1,6 @@
-﻿@page
+@page
 @model AccessDeniedModel
 @{
     ViewData["Title"] = "Access denied";
 }
-
-<header>
-    <h1 class="text-danger">@ViewData["Title"]</h1>
-    <p class="text-danger">You do not have access to this resource.</p>
-</header>
+<div class="alert alert-danger" role="alert"><i class="bi bi-shield-lock me-2"></i>You do not have access to this resource.</div>

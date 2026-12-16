@@ -1,26 +1,6 @@
-@using MahantInv.Web.Infrastructure.Identity
-@using Microsoft.AspNetCore.Identity
-
-@inject SignInManager<MIIdentityUser> SignInManager
-
-@if (SignInManager.IsSignedIn(User))
-{
-    <div class="icon2" id="bell">
-        <button class="btn btn-primary" style="background-color:transparent;border:none;" onclick=MyNotification.ViewNotificationModal(this)>
-            <i class="bi bi-bell"></i>
-            <span class="badge badge-danger" style="margin-left:-15px;top:-12px;" id="NotificationPendingCount">0</span>
-        </button>
-    </div>
-    <div class="notifications" id="NotificationMessages">
-        <h2>Notifications</h2>
-        <div class="notifications-item">
-            <div class="notification-text">
-                <h4>{title}</h4>
-                <p>{message}</p>
-            </div>
-            <div class="notification-action">
-                <button class="btn btn-light btn-sm">√</button>
-            </div>
-        </div>
-    </div>
-}
+<li class="nav-item">
+    <button type="button" class="nav-link" id="bell" onclick="MyNotification.ViewNotificationModal()" title="Notifications" aria-label="Notifications">
+        <i class="bi bi-bell"></i>
+        <span class="navbar-badge badge text-bg-danger d-none" id="NotificationPendingCount"></span>
+    </button>
+</li>

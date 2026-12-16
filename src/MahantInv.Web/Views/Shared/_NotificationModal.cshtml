@@ -1,0 +1,25 @@
+<div id="NotificationModal" class="modal" tabindex="-1" role="dialog" aria-labelledby="NotificationModalTitle">
+    <div class="modal-dialog modal-xl modal-fullscreen-lg-down" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="NotificationModalTitle">Notifications</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body d-flex flex-column">
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-12 col-md">
+                        <input type="search" class="form-control" placeholder="Search notifications..." aria-label="Search notifications" oninput="MyNotification.NotificationSearch(this)" />
+                    </div>
+                    <div class="col-12 col-md-auto">
+                        <div class="input-group">
+                            <label for="NotificationDeleteBeforeDate" class="input-group-text">Delete before</label>
+                            <input type="date" id="NotificationDeleteBeforeDate" class="form-control" title="Notifications created before this date will be permanently deleted" />
+                            <button type="button" class="btn btn-danger" onclick="MyNotification.DeleteBeforeDate(this)"><i class="bi bi-trash"></i> Delete</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="notificationgrid"></div>
+            </div>
+        </div>
+    </div>
+</div>

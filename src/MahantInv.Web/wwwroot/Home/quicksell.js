@@ -25,39 +25,17 @@ class Common {
             placeholder: 'Search Product',
             closeOnSelect: true,
             allowClear: true,
-            width: '100%',
             minimumResultsForSearch: 10,
             data: response,
-            templateResult: function (repo) {
-                if (repo.loading) {
-                    return repo.name;
-                }
-                var $container = $(
-                    "<div class='select2-result-repository clearfix'>" +
-                    "<div class='select2-result-repository__avatar'><img src='" + repo.picturePath + "'></div>" +
-                    "<div class='select2-result-repository__meta'>" +
-                    "<div class='select2-result-repository__title'>" + repo.gujaratiName + "</div>" +
-                    "<div class='select2-result-repository__description'>" + repo.description + "</div>" +
-                    "<div class='select2-result-repository__statistics'>" +
-                    "<div class='select2-result-repository__forks'>" + repo.size + "" + repo.unitTypeCode + "</div>" +
-                    "<div class='select2-result-repository__stargazers'>" + repo.company + "</div>" +
-                    "<div class='select2-result-repository__watchers'>" + repo.storage + "</div>" +
-                    "</div>" +
-                    "</div>" +
-                    "</div>"
-                );
-                return $container;
-            },
-            templateSelection: function (repo) {
-                return repo.name
-            }
+            templateResult: productResult,
+            templateSelection: productSelection
         }).on("change", function () { showProductStock($(this).val(), "#QuickSellStock"); });
     }
 
     static clearValidation() {
         $('#quickSellAlert').empty();
         $('#QuickSellQuantity').removeClass('is-invalid');
-        $('.select2-selection').removeClass('is-invalid');
+        $('#QuickSellProduct').removeClass('is-invalid');
     }
 
     static showValidationError(message) {
@@ -70,7 +48,7 @@ class Common {
         Common.clearValidation();
         let isValid = true;
         if (!productId) {
-            $('.select2-selection').addClass('is-invalid');
+            $('#QuickSellProduct').addClass('is-invalid');
             isValid = false;
         }
         if (!quantity || parseFloat(quantity) <= 0) {

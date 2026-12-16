@@ -1,4 +1,4 @@
-﻿let productUsageAPI;
+let productUsageAPI;
 function ActionCellRenderer() { }
 
 ActionCellRenderer.prototype.init = function (params) {
@@ -13,13 +13,8 @@ ActionCellRenderer.prototype.init = function (params) {
 ActionCellRenderer.prototype.getGui = function () {
     return this.eGui;
 }
-//function onCellClickedEvent(params) {
-//    $('#ProductUsageSelect').val(params.data.id);
-//    $('#ProductUsageSelect').trigger('change');
-//    //$('#UsageQuantity').focus();
-//}
 const stockClassRules = {
-    'sick-days-warning': (params) => params.data.currentStock < params.data.reorderLevel
+    'low-stock': (params) => params.data.currentStock < params.data.reorderLevel
 };
 var productUsageGridOptions = {
 
@@ -46,31 +41,21 @@ var productUsageGridOptions = {
             cellRenderer: 'actionCellRenderer',
         }
     ],
-    //sideBar: { toolPanels: ['columns', 'filters'] },
-    //rowClassRules: {
-    //    'sick-days-warning': function (params) {
-    //        return params.data.currentStock < params.data.reorderLevel;
-    //    },
-    //},
     defaultColDef: {
         editable: false,
         sortable: true,
         resizable: true,
-        //flex: 1,
         minWidth: 50,
         // No wrapText/autoHeight: growing rows with paginationAutoPageSize and fit-to-width columns made the
         // scrollbar appear and disappear in a loop (rows grow -> scrollbar -> columns refit -> rows shrink -> ...)
         floatingFilter: true,
     },
     animateRows: true,
-    //rowSelection: 'single',
     pagination: true,
     paginationAutoPageSize: true,
     defaultColGroupDef: {
         marryChildren: true
     },
-    //onCellClicked: onCellClickedEvent,
-    //onSelectionChanged: onSelectionChanged,
     getRowId: params => String(params.data.id),
     suppressContextMenu: true,
     components: {
@@ -89,10 +74,10 @@ var productUsageGridOptions = {
         ],
     },
     overlayLoadingTemplate:
-        '<span class="ag-overlay-loading-center">Please wait while your data are loading</span>',
+        '<span class="ag-overlay-loading-center">Please wait while your data is loading</span>',
     overlayNoRowsTemplate:
         `<div class="text-center">
-                <h5 class="text-center"><b>Data will be appear here.</b></h5>
+                <h5 class="text-center"><b>Data will appear here.</b></h5>
             </div>`
 };
 function onCellValueChanged(event) {
@@ -151,9 +136,6 @@ class Common {
         if (val == '') return null;
         return val.trim();
     }
-    static calcDataTableHeight(decreaseTableHeight) {
-        return ($(window).innerHeight() - 150) - decreaseTableHeight;
-    };
 
     static OpenModal(mthis) {
         let id = $(mthis).data('id');
@@ -181,17 +163,7 @@ class Common {
         }
         // Changing a sale's quantity in the grid needs Sell.Edit
         if (!Perm.has('Sell.Edit')) productUsageGridOptions.columnDefs.forEach(c => c.editable = false);
-        productUsageAPI = new agGrid.createGrid(gridDiv, productUsageGridOptions);
-        productUsageAPI.setGridOption("theme", agGrid.themeQuartz
-            .withParams(
-                {
-                    backgroundColor: "#1e2838",
-                    foregroundColor: "#FFFFFFCC",
-                    browserColorScheme: "dark",
-                },
-                "dark-red",
-            ));
-        document.body.dataset.agThemeMode = "dark-red";
+        productUsageAPI = createAppGrid(gridDiv, productUsageGridOptions);
         fetch(baseUrl + 'api/usages')
             .then((response) => response.json())
             .then(data => {
@@ -201,28 +173,11 @@ class Common {
             .catch(error => {
                 console.log('err:', error);
                 productUsageAPI.setGridOption("rowData", []);
-                //toastr.error(error, '', {
-                //    positionClass: 'toast-top-center'
-                //});
             });
 
     }
 
-    //static BindValuesToProductForm(model) {
-    //    $('#ProductErrorSection').empty();
-    //    $('#Id').val(model.Id);
-    //    $('#Name').val(model.Name);
-    //    $('#Description').val(model.Description);
-    //    $('#Size').val(model.Size);
-    //    $('#UnitTypeCode').val(model.UnitTypeCode);
-    //    $('#ReorderLevel').val(model.ReorderLevel);
-    //    $('#IsDisposable').prop("checked", model.IsDisposable);
-    //    $('#Company').val(model.Company);
-    //    $('#StorageId').val(model.StorageId);
-    //}
-
     static init() {
-        $('#usagedata').height(Common.calcDataTableHeight(50)); // room for the stock line under the product box
         Common.ProductSearchSelect2();
     }
 
@@ -252,14 +207,6 @@ class Common {
         }
     }
 
-    //static BindSelectData() {
-    //    var result = [];
-    //    result.push({ id: '', text: '' });
-    //    productUsageGridOptions.api.forEachNode((rowNode, index) => {
-    //        result.push({ id: rowNode.data.id, text: rowNode.data.name });
-    //    });
-    //    return result;
-    //}
     static async ProductSearchSelect2() {
         let response = await fetch(baseUrl + 'api/product/search', {
             method: 'GET',
@@ -275,41 +222,13 @@ class Common {
             allowClear: true,
             minimumResultsForSearch: 10,
             data: response,
-            templateResult: function (repo) {
-                if (repo.loading) {
-                    return repo.name;
-                }
-                var $container = $(
-                    "<div class='select2-result-repository clearfix'>" +
-                    "<div class='select2-result-repository__avatar'><img src='" + repo.picturePath + "'></div>" +
-                    "<div class='select2-result-repository__meta'>" +
-                    "<div class='select2-result-repository__title'>" + repo.gujaratiName + "</div>" +
-                    "<div class='select2-result-repository__description'>" + repo.description + "</div>" +
-                    "<div class='select2-result-repository__statistics'>" +
-                    "<div class='select2-result-repository__forks'>" + repo.size + "" + repo.unitTypeCode + "</div>" +
-                    "<div class='select2-result-repository__stargazers'>" + repo.company + "</div>" +
-                    "<div class='select2-result-repository__watchers'>" + repo.storage + "</div>" +
-                    "</div>" +
-                    "</div>" +
-                    "</div>"
-                );
-                return $container;
-            },
-            templateSelection: function (repo) {
-                return repo.name
-            }
+            templateResult: productResult,
+            templateSelection: productSelection
         }).on("change", function () { showProductStock($(this).val(), "#UsageStock"); });
     }
     static async InitSelect2() {
-        //$('#ProductUsageSelect').select2({
-        //    placeholder: 'Search Product',
-        //    theme: "bootstrap4",
-        //    data: Common.BindSelectData(),
-        //    closeOnSelect: true,
-        //});
         $('#BuyersSelect').select2({
             placeholder: 'Search Buyer',
-            //theme: "bootstrap4",
             closeOnSelect: true,
             tags: true
         });
@@ -351,8 +270,6 @@ class Common {
             $('#ProductUsageSelect').val('').trigger('change');
             $('#UsageQuantity').val('');
             $('#BuyersSelect').val('').trigger('change');
-            //$('#UsageDate').val('');
-            //$('#ProductUsageSelect').select2('open');
             $('.select2-search__field').focus();
             MyNotification.GetPendingORNotifiedNotifications();
         }
